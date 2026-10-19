@@ -3,8 +3,10 @@ mod websites_tab;
 
 // STD
 use std::cmp::Ordering;
-use std::{collections::HashSet, sync::Arc};
+use std::collections::HashSet;
 use std::hash::{Hash, Hasher};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 // Dependencies
 use bytes::Bytes;
@@ -20,16 +22,16 @@ use iced::{
 };
 use iced::widget::image::{Handle, Image};
 
-use sysinfo::{Process, ProcessRefreshKind, RefreshKind, System, UpdateKind};
-
 use tokio::time::{Duration, sleep};
 
 // Local
 use desktop::impl_deref_mut_for_newtype;
-use desktop::platform::ProcessName;
+
+
 use crate::{Action as BaseAction, LENGTH_UNIT};
 
 use self::apps_tab::{AppsTab, self as a_t};
+use self::websites_tab::{WebsitesTab, self as w_t};
 
 use super::guigroup::GUIGroup;
 
@@ -54,6 +56,7 @@ pub enum Message {
     Close,
     Save,
     AppsTab(a_t::Message),
+    WebsitesTab(w_t::Message),
     TabSelected(Tab),
     GroupNameInput(String),
     DisplayError(UIError),
@@ -72,6 +75,7 @@ pub struct GroupEditor {
     group_name: String,
     selected_tab: Tab,
     apps_tab: AppsTab,
+    websites_tab: WebsitesTab,
     error: Option<UIError>,
 }
 
@@ -81,17 +85,29 @@ impl GroupEditor {
             group_name: String::new(),
             selected_tab: Tab::default(),
             apps_tab: AppsTab::new(),
+            websites_tab: WebsitesTab::new(),
             error: None
         }
     }
-    pub fn from(group_name: String, selected_processes: &Vec<ProcessName>) -> Self {
+    pub fn with(group_name: String, exe_paths: &[Arc<Path>], websites: Vec<String>) -> Self {
+        let apps_tab = AppsTab::new_with_selected_exe_paths(exe_paths);
+        let websites_tab = WebsitesTab::with_selected_websites(websites);
 
-        todo!()
+        Self {
+            group_name,
+            selected_tab: Tab::default(),
+            apps_tab,
+            websites_tab,
+            error: None
+        }
     }
 
-    pub fn into_parts(self) -> (String, Vec<ProcessName>) {
+    pub fn into_parts(self) -> (String, Vec<Arc<Path>>, Vec<String>) {
+        let group_name = self.group_name;
+        let exe_paths = self.apps_tab.into_exe_paths();
+        let websites = self.websites_tab.into_websites();
 
-        todo!()
+        (group_name, exe_paths, websites)
     }
     // all_other_names are all group names except self
     #[must_use]
@@ -127,6 +143,11 @@ impl GroupEditor {
 
                 Action::none()
             }
+            Message::WebsitesTab(websites_tab_msg) => {
+                let _action = self.websites_tab.update(websites_tab_msg);
+
+                Action::none()
+            }
             Message::TabSelected(selected_tab) => {
                 self.selected_tab = selected_tab;
 
@@ -154,9 +175,14 @@ impl GroupEditor {
         let tab_selection = self.tab_selection();
         let apps_tab_content = self.apps_tab_content();
 
+        let tab_content = match self.selected_tab {
+            Tab::Apps => self.apps_tab_content(),
+            Tab::Websites => self.websites_tab_content()
+        };
+
         let centered_x = {
             let x_space = || space().width(Length::FillPortion(1));
-            let content = column![group_name, tab_selection, apps_tab_content]
+            let content = column![group_name, tab_selection, tab_content]
                 .width(Length::FillPortion(8));
 
             row![x_space(), content, x_space()]
@@ -207,6 +233,9 @@ impl GroupEditor {
 
     fn apps_tab_content(&self) -> Element<'_, Message> {
         self.apps_tab.view().map(Message::AppsTab)
+    }
+    fn websites_tab_content(&self) -> Element<'_, Message> {
+        self.websites_tab.view().map(Message::WebsitesTab)
     }
 
     /*
@@ -324,105 +353,9 @@ fn tab_button<'a>(
         .into()
 }
 
-// REFACTOR ME: Return a default image instead of panicking/unwrapping
-fn process_logo(process: &Process) -> Image {
-    let exe_file_path = match process.exe() {
-        Some(exe_file_path) => exe_file_path.to_string_lossy(),
-        None => panic!("Process name: {:?}", process.name())
-    };
-
-    let logo_in_bytes = systemicons::get_icon(&exe_file_path, 16)
-        .unwrap();
-
-    let handle = Handle::from_bytes(logo_in_bytes);
-
-    Image::new(handle)
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-struct App {
-    name: String,
-    exe_path: String,
-    icon: Handle
-}
-
-impl App {
-    fn from(name: String, exe_path: String, icon: Handle) -> Self {
-        Self {
-            name,
-            exe_path,
-            icon
-        }
-    }
-}
-
 #[derive(Debug)]
 struct Website {
     name: String
-}
-
-struct ProcessInfo {
-    logo: Image,
-    name: ProcessName
-}
-
-impl From<(Image, ProcessName)> for ProcessInfo {
-    fn from(value: (Image, ProcessName)) -> Self {
-        Self {
-            logo: value.0,
-            name: value.1
-        }
-    }
-}
-
-impl Hash for ProcessInfo {
-    fn hash<H: Hasher>(&self, state: &mut H) {
-        self.name.hash(state);
-    }
-}
-
-impl PartialEq for ProcessInfo {
-    fn eq(&self, other: &Self) -> bool {
-        self.name == other.name
-    }
-}
-
-impl Eq for ProcessInfo {}
-
-// Expensive function
-fn all_processes() -> Vec<ProcessInfo> {
-    let refresh_kind = {
-        let process_refresh_kind = ProcessRefreshKind::nothing()
-            .with_exe(UpdateKind::Always);
-
-        RefreshKind::nothing()
-            .with_processes(process_refresh_kind)
-    };
-
-    let mut all_processes: Vec<_> = System::new_with_specifics(refresh_kind)
-        .unwrap()
-        .processes()
-        .values()
-        .filter_map(|process| {
-            let process_name = process.name();
-
-            if process_name == "[System Process]" && cfg!(windows) {
-                return None;
-            }
-
-            let process_logo = process_logo(process);
-            let process_name = ProcessName::from_os_str(process_name);
-
-            Some(ProcessInfo::from((process_logo, process_name)))
-        }
-        )
-        .collect::<HashSet<_>>()
-        .into_iter()
-        .collect();
-
-    all_processes.sort_by(|a, b| ordering_by_alphabetical(&a.name, &b.name));
-
-    all_processes
 }
 
 fn ordering_by_alphabetical(a: &str, b: &str) -> Ordering {

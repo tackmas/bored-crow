@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use chrono::{DateTime, Local};
@@ -8,7 +9,7 @@ use tokio::sync::oneshot;
 use tokio::task;
 use tokio::time::{self, Duration};
 
-use crate::platform::Blocker;
+use crate::killer::{Killer};
 
 use super::{Group, LockWhenBlocked, MoreLockConfig};
 
@@ -39,7 +40,6 @@ impl Timer {
         self,
         group: Arc<Group>,
         lock_when_blocked: LockWhenBlocked,
-        blocker: Blocker,
         unblocker_rx: oneshot::Receiver<()>
     ) {
         let now = Local::now();
@@ -48,11 +48,14 @@ impl Timer {
 
         if diff.num_seconds() > 0 {
             if let Some(more_lock_config) = lock_when_blocked.flag {
-                group.lock(more_lock_config, &blocker);
+                group.lock(more_lock_config);
             }
 
-            let process_names = group.process_names.iter().cloned();
-            blocker.block_processes(process_names).await;
+            let exes = group.exe_paths
+                .iter()
+                .map(|exe| PathBuf::from(exe.as_ref()))
+                .collect();
+            Killer::target(exes, group.websites.clone(), false).await;
 
             let diff_std = diff
                 .to_std()
@@ -70,11 +73,15 @@ impl Timer {
                     }
                 }
                 if let Some(more_lock_config) = lock_when_blocked.flag {
-                    group.unlock(more_lock_config, &blocker);
+                    group.unlock(more_lock_config);
                 } 
 
-                let process_names = group.process_names.iter().cloned();
-                blocker.unblock_processes(process_names).await;
+
+                let exes = group.exe_paths
+                    .iter()
+                    .map(|exe| PathBuf::from(exe.as_ref()))
+                    .collect();
+                Killer::untarget(exes, group.websites.clone(), false).await;
 
                 group.clear_unblocker();
             });
@@ -88,14 +95,13 @@ impl Timer {
         self, 
         group: &Group, 
         more_lock_config: MoreLockConfig,
-        blocker: &Blocker
     ) {
         let now = Local::now();
 
         let diff = self.when_done() - now;
 
         if diff.num_seconds() > 0 {
-            group.lock(more_lock_config, blocker);
+            group.lock(more_lock_config);
 
             println!("Locking");
 
@@ -107,7 +113,7 @@ impl Timer {
 
             println!("Lock Timer completed");
 
-            group.unlock(more_lock_config, blocker);
+            group.unlock(more_lock_config);
         }
     }    
 }

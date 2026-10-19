@@ -14,6 +14,10 @@ use std::time::Duration;
 use std::thread;
 
 fn main() {
+    tracing_subscriber::fmt::fmt()
+        .with_env_filter("desktop=debug,restarter=debug")
+        .init();
+
     thread::sleep(Duration::from_secs(2));
 
     // The compiled binary `restarter.exe` of this binary 

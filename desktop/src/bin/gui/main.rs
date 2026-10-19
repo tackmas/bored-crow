@@ -14,11 +14,12 @@ use iced::alignment::{Horizontal, Vertical};
 use iced::font::{Font, Weight};
 use iced::widget::{
     Button, button, 
-    Column, 
+    Column, column,
     Container, container, center,
     MouseArea, mouse_area,
     opaque,
     Row, row,
+    Scrollable, scrollable,
     Space, space, 
     Stack, stack,
     Text, text
@@ -38,7 +39,6 @@ use desktop::{APP_NAME};
 
 use desktop::group::{BlockConfig, Group};
 use desktop::ipc::{IPCClientExt, Signal};
-use desktop::platform::Blocker;
 use desktop::saved::{Saved};
 
 use self::modal::construct_modal;
@@ -46,6 +46,11 @@ use self::modal::construct_modal;
 use settings::{SettingsMessage, SettingsState};
 
 fn main() {
+    tracing_subscriber::fmt::fmt()
+        .with_env_filter("desktop=debug,gui=debug")
+        .init();
+
+    
     notify_startup();
 
     iced::application(Gui::new, Gui::update, Gui::view)
@@ -91,20 +96,37 @@ cfg_select! {
         fn run_daemon() {
             use std::env::current_exe;
             use std::os::windows::process::CommandExt;
+            use std::path::Path;
             use std::process::Command;
 
             const DETACHED_PROCESS: u32 = 0x00000008;
             const CREATE_NEW_PROCESS_GROUP: u32 = 0x00000200;
             const CREATE_BREAKAWAY_FROM_JOB: u32 = 0x01000000;
 
-            let current_exe = current_exe().unwrap();
-            let dir = current_exe.parent().unwrap();
-            let daemon_exe_path = dir.join("daemon.exe");
+            let run_daemon = |daemon_exe_path: &Path| {
+                Command::new(daemon_exe_path)
+                    .creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP)
+                    .spawn()
+            };
 
-            Command::new(daemon_exe_path)
-                .creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP)
-                .spawn()
-                .unwrap();
+            let daemon_exe_path = {
+                let current_exe = current_exe().unwrap();
+                let dir = current_exe.parent().unwrap();
+
+                dir.join("daemon.exe")
+            };
+
+            let Err(err) = run_daemon(&daemon_exe_path) else {
+                println!("lol");
+                return;
+            };
+
+            let daemon_exe_path = r"C:\Users\GTSA - Infinity\Developer\Projects\Bored Crow\desktop\target\debug\daemon.exe";
+                
+            if run_daemon(daemon_exe_path.as_ref()).is_ok() {
+                return;
+            }
+
         }
     }
 }
@@ -154,7 +176,6 @@ enum Screen {
 }
 
 struct Gui {
-    blocker: Blocker,
     screen: Screen,
     modal: Option<Modal>,
     block: BlockState,
@@ -173,13 +194,10 @@ impl Gui {
     }
 
     async fn from_saved(saved: Saved) -> Self {
-        let blocker = Blocker::new().await.unwrap();
-
         Self {
-            blocker: blocker.clone(),
             screen: Screen::Block,
             modal: None,
-            block: BlockState::from_saved(saved, &blocker).await,
+            block: BlockState::from_saved(saved).await,
             settings: SettingsState {  },
         }
     }
@@ -210,11 +228,10 @@ impl Gui {
                     let task = match action.custom_opt {
                         None => Task::none(),
                         Some(block::CA::Block(group, block_config)) => {
-                            let blocker = self.blocker.clone();
                             block_config_opt = Some(block_config.clone());
 
                             Task::perform(
-                                group.block(block_config, blocker),
+                                group.block(block_config),
                                 |_| Message::Refresh
                             )
                         }
@@ -498,6 +515,11 @@ macro_rules! make_uninteractable {
             <$into_type>::from(stack)
         }),+ )
     };
+}
+
+fn vertical_scrollable<'a, M: 'a>(elements: impl IntoIterator<Item = Element<'a, M>>) -> Scrollable<'a, M> {
+    scrollable(column(elements.into_iter()))
+        .spacing(0)
 }
 
 /*

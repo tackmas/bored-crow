@@ -1,0 +1,138 @@
+[33mcommit e8f6736de745d10bffd92bf02583f9956cb8efa8[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mhalo[m[33m, [m[1;31morigin/main[m[33m, [m[1;32mmain[m[33m)[m
+Author: tackmas <tahmassarwari@gmail.com>
+Date:   Fri Sep 18 18:55:13 2026 +0200
+
+    Remove GUI struct wrapper, and rename State to Gui. Essentially remove one unnecessary layer
+
+[33mcommit b10dace4cc9de23873e23db622b1849522c30ae3[m
+Author: tackmas <tahmassarwari@gmail.com>
+Date:   Fri Sep 18 15:26:05 2026 +0200
+
+    Make daemon exit if GUI exits without blocking anything. Make GUI run the daemon if isn't already running
+
+[33mcommit 5b37116a2961b73eb032b3bd4c4fd20716aa3314[m
+Author: tackmas <tahmassarwari@gmail.com>
+Date:   Fri Sep 18 11:33:28 2026 +0200
+
+    finish coding the foundation of apps_tab.rs and its submodule windows.rs
+
+[33mcommit 46a3aa26b389381e2d8d5d7f0c449cb80545ea49[m
+Author: tackmas <tahmassarwari@gmail.com>
+Date:   Wed Sep 16 00:40:43 2026 +0200
+
+    modify manage_group to group_editor. change a lot of stuff inside
+
+[33mcommit 6f790359969c03098cd40e0fc2b57d22df42a81e[m
+Author: tackmas <tahmassarwari@gmail.com>
+Date:   Wed Sep 9 19:50:03 2026 +0200
+
+    ignore
+
+[33mcommit f1118cd1d81096c660db37165ef1f3ffa23d40d7[m
+Author: tackmas <tahmassarwari@gmail.com>
+Date:   Wed Sep 9 19:23:31 2026 +0200
+
+    Make gui a binary, and make saving data to disk its own module saved. Refactor core module.
+
+[33mcommit bddc26b1a92a9776b0b3529db3b432343f211391[m
+Author: tackmas <tahmassarwari@gmail.com>
+Date:   Thu Aug 27 20:03:57 2026 +0200
+
+    optimized/changed time_range
+
+[33mcommit aecc4507bd29d53d7cce497b064ae7d0f3dcae9c[m
+Merge: 22235e6 d2412fa
+Author: tackmas <tahmassarwari@gmail.com>
+Date:   Sun Aug 23 15:48:23 2026 +0200
+
+    aa
+
+[33mcommit 22235e6521da57cad3b88132773cc6be5715026f[m
+Author: tackmas <tahmassarwari@gmail.com>
+Date:   Sun Aug 23 15:30:36 2026 +0200
+
+    updateee
+
+[33mcommit d2412faea393681cd0b9b4c5f39fba20f336ac68[m
+Author: tackmas <tahmassarwari@gmail.com>
+Date:   Sat Apr 11 20:25:10 2026 +0200
+
+    a
+
+[33mcommit cd1352f21ce04b4793fe526a454966da7b99dcb0[m
+Author: tackmas <tahmassarwari@gmail.com>
+Date:   Sat Apr 11 20:10:34 2026 +0200
+
+    workspace
+
+[33mcommit 3b29f6809ec23ecf11987f5fc468f91ca1f80254[m
+Author: tackmas <tahmassarwari@gmail.com>
+Date:   Sat Apr 11 20:06:10 2026 +0200
+
+    change .gitignore
+
+[33mcommit d5a831f0754bdbab21decf091ef16746df6287f0[m
+Author: tackmas <tahmassarwari@gmail.com>
+Date:   Sat Apr 11 20:02:36 2026 +0200
+
+    Moved into Workspace and adding persist state (ongoing)
+
+[33mcommit 1a1b9dec6cf2ac8a7854094e347cbc2d9fbf4a91[m
+Author: tackmas <tahmassarwari@gmail.com>
+Date:   Sat Apr 11 19:50:48 2026 +0200
+
+    Move everything into workspace and add saving throughout sessions (ongoing)
+
+[33mcommit 809e6e07fac6459d4d125e2755e742d8f8d89091[m
+Author: tackmas <tahmassarwari@gmail.com>
+Date:   Mon Mar 23 13:46:11 2026 +0100
+
+    Try add modal functionality, but there is some issues. This commit is to save progress and continue experimenting.
+
+[33mcommit fa3a4dbeba4a35381f290a0d0f69fa1ad31ccb2e[m
+Author: tackmas <tahmassarwari@gmail.com>
+Date:   Mon Mar 2 12:16:20 2026 +0100
+
+    Add functionality to creating modals. Start working on creating an app group to block.
+
+[33mcommit 2974cd5ab179bd6222f0ce72322df827bd2674b2[m
+Author: tackmas <tahmassarwari@gmail.com>
+Date:   Sat Feb 28 16:10:53 2026 +0100
+
+    Develope the GUI more, but poorly. Add another prototype of the GUI with better architectual design (GUI2)
+
+[33mcommit 7c1b3dd39dd11a1a38d920688a060e18d0dbe631[m
+Author: tackmas <tahmassarwari@gmail.com>
+Date:   Sat Feb 21 17:43:13 2026 +0100
+
+    Change .gitignore to ignore a shell script
+
+[33mcommit 4b3d559cde69e97ac5234691e7e2f0d59db21454[m
+Author: tackmas <tahmassarwari@gmail.com>
+Date:   Sat Feb 21 17:29:59 2026 +0100
+
+    Add anyhow as a dependency and change io::Result into anyhow::Result. Add app_finder as a dependency and use it to get installed applications on Windows
+
+[33mcommit ffa78171dc7043caa87926b63dc57f2bdccbf18b[m
+Author: tackmas <tahmassarwari@gmail.com>
+Date:   Wed Feb 11 22:05:53 2026 +0100
+
+    Initial commit of the second attempth of coding the blocker
+
+[33mcommit 495939e11d645b18ffb5a86b431f216fa9c56416[m
+Author: tackmas <tahmassarwari@gmail.com>
+Date:   Wed Feb 11 21:45:54 2026 +0100
+
+    Save the first attempth in coding the blocker
+
+[33mcommit 4715a2695405d4ed32cb1077836e9a9ee09921f7[m
+Author: tackmas <tahmassarwari@gmail.com>
+Date:   Sun Feb 8 12:42:59 2026 +0100
+
+    Update
+
+[33mcommit cb9127b7b046faa59d6423c7e4c05d51024042ed[m
+Author: tackmas <tahmassarwari@gmail.com>
+Date:   Tue Feb 3 13:26:53 2026 +0100
+
+    reset author

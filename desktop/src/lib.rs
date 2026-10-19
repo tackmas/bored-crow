@@ -1,8 +1,9 @@
 pub mod group;
 pub mod ipc;
-pub mod platform;
+pub mod killer;
 pub mod saved;
 pub mod macros;
+pub mod websocket;
 
 use std::cmp::{Ordering as CmpOrdering};
 use std::sync::atomic::{AtomicUsize, Ordering};

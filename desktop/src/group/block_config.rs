@@ -9,7 +9,6 @@ use tokio::sync::oneshot;
 use tokio::task;
 
 use crate::{decrease_prohibit_uninstall_count, increase_prohibit_uninstall_count};
-use crate::platform::{App, Blocker};
 
 use super::Group;
 use super::id::{AsId, Id};
@@ -29,17 +28,17 @@ pub enum BlockRuleKind {
 
 impl BlockRuleKind {
     pub(super) async fn block_group(
-        self, group: Arc<Group>, blocker: Blocker, unblocker_rx: oneshot::Receiver<()>
+        self, group: Arc<Group>, unblocker_rx: oneshot::Receiver<()>
     ) {
         match self {
             BlockRuleKind::Timer(timer, lock_when_blocked) => {
-                timer.block_group(group, lock_when_blocked, blocker, unblocker_rx).await;
+                timer.block_group(group, lock_when_blocked, unblocker_rx).await;
             },
             BlockRuleKind::CustomWeekSchedule(custom_week_schedule, lock_config) => {
-                custom_week_schedule.block_with_time_range(group, lock_config, blocker, unblocker_rx).await
+                custom_week_schedule.block_with_time_range(group, lock_config, unblocker_rx).await
             }
             BlockRuleKind::UniformWeekSchedule(uniform_week_schedule, lock_config) => {
-                uniform_week_schedule.block_with_time_range(group, lock_config, blocker, unblocker_rx).await;
+                uniform_week_schedule.block_with_time_range(group, lock_config, unblocker_rx).await;
             }
         };
     }
@@ -77,15 +76,15 @@ pub enum LockConfig {
 } 
 
 impl LockConfig {
-    pub(super) fn into_lock_when_blocked(self, group: &Arc<Group>, blocker: &Blocker) -> LockWhenBlocked {
+    pub(super) fn into_lock_when_blocked(self, group: &Arc<Group>) -> LockWhenBlocked {
         match self {
             LockConfig::NoLock => None.into(),
             LockConfig::LockWhenBlocked(more_lock_config) => Some(more_lock_config).into(),
             LockConfig::Timer(timer, more_lock_config) => {
-                let (blocker, group) = (blocker.clone(), group.clone());
+                let group = group.clone();
 
                 task::spawn(async move {
-                    timer.lock_timer(&group, more_lock_config, &blocker).await;
+                    timer.lock_timer(&group, more_lock_config).await;
                 });
 
                 None.into()
@@ -102,7 +101,7 @@ pub struct MoreLockConfig {
 }
 
 impl MoreLockConfig {
-    pub fn enable(self, blocker: &Blocker) {
+    pub fn enable(self) {
         let Self { block_task_manager, prohibit_uninstall } = self;
 
         if block_task_manager {
@@ -115,7 +114,7 @@ impl MoreLockConfig {
 
         println!("Enabled MoreLockConfig")
     }
-    pub fn disable(self, blocker: &Blocker) {
+    pub fn disable(self) {
         let Self { block_task_manager, prohibit_uninstall } = self;
 
         if block_task_manager {

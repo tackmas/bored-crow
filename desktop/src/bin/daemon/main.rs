@@ -37,12 +37,16 @@ enum Shutdown {
     Uninstall
 }
 
-
 fn main() {
+    tracing_subscriber::fmt::fmt()
+        .with_env_filter("desktop=debug,daemon=debug")
+        .init();
+
     println!("Hello, world!");
 
     ArgParser::new(APP_NAME, &mut Args)
         .regsvc_proc(|regsvc| regsvc.autostart())
+        .runsvc_proc(|runctx| runctx.log_init(false))
         .proc()
         .unwrap();
 }

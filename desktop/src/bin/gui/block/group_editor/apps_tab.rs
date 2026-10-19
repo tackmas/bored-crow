@@ -1,30 +1,27 @@
 
-#[cfg(target_os = "windows")]
-mod windows;
 
 cfg_select! {
     windows => {
+        mod windows;
+
         use windows as platform;
-    }
-    _ => {
-        unreachable!();
     }
 }
 
 use std::collections::HashSet;
 use std::iter;
 use std::ops::Range;
+use std::path::Path;
+use std::sync::Arc;
 
 use bytes::Bytes;
 
 use iced::{Element, Length, Padding};
 use iced::alignment::{Vertical};
-use iced::widget::{button, column, row, scrollable, Space, text};
+use iced::widget::{button, column, row, scrollable, Space, Text, text};
 use iced::widget::image::{Handle, Image};
 
 use crate::{action, IsTabActive, LENGTH_UNIT, make_uninteractable, Pad};
-
-use super::{App};
 
 pub struct CustomAction {
 
@@ -52,6 +49,45 @@ impl AppsTab {
             active_tab: AppListTab::default(),
             selected_apps: Vec::new(),
             incorporable_apps: IncorporableApps::get()
+        }
+    }
+    pub fn new_with_selected_exe_paths(selected_exe_paths: &[Arc<Path>]) -> Self {
+        let mut incorporable_apps = IncorporableApps::get();
+        let selected_apps = selected_exe_paths
+            .iter()
+            .map(|selected_exe_path| {
+                let mut app = None;
+
+                incorporable_apps
+                    .on_find_exe_path(
+                        selected_exe_path, 
+                        |incorporable_app| {
+                            incorporable_app.is_selected = true;
+
+                            app = Some(incorporable_app.inner.clone())
+                        }
+                    );
+                
+                app.unwrap_or_else(|| {
+                    let name = platform::get_file_elegant_name(selected_exe_path)
+                        .expect("Path resolves to a file");
+
+                    let icon = platform::fetch_icon_in_bytes(selected_exe_path)
+                        .expect(
+                            "When originally creating the path, it only passes if fetching 
+                            the icon succeeds. Therefore it should succeed now since the path
+                            is unchanged"
+                        );
+
+                    App::from(name, selected_exe_path.clone(), icon)
+                })
+            })
+            .collect();
+
+        Self {
+            active_tab: AppListTab::default(),
+            selected_apps,
+            incorporable_apps
         }
     }
 }
@@ -197,6 +233,35 @@ fn display_selectable_app<'a>(
     .into()
 } 
 
+fn display_selectable_text<'a>(
+    text: &'a str, button_str: &'a str, on_press: impl Fn() -> Message + 'a
+) -> Element<'a , Message> {
+    let custom_text = |str| {
+        Text::new(str)
+            .size(*LENGTH_UNIT * 1.5)
+            .align_y(Vertical::Center)
+            .height(*LENGTH_UNIT * 2.0)
+    };
+
+    let button = {
+        let button_text = custom_text(button_str);
+
+        button(button_text)
+            .on_press_with(on_press)
+            .padding(Padding::ZERO.horizontal(*LENGTH_UNIT / 2.0))
+    };
+
+    row![
+        custom_text(text), 
+        Space::new().width(Length::Fill), 
+        button
+    ]
+    .align_y(Vertical::Center)
+    .spacing(*LENGTH_UNIT / 2.0)
+    .padding(*LENGTH_UNIT / 2.0)
+    .into()    
+}
+
 fn selected_apps(selected_apps: &[App]) -> Element<'_, Message> {
     let header = iter::once(Element::from("Selected apps"));
 
@@ -214,12 +279,39 @@ fn image(bytes: Bytes) -> Image {
     Image::new(Handle::from_bytes(bytes))
 }
 
+impl AppsTab {
+    pub fn into_exe_paths(self) -> Vec<Arc<Path>> {
+        self.selected_apps
+            .into_iter()
+            .map(|selected_app| selected_app.exe_path)
+            .collect()
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 enum AppListTab {
     #[default]
     Installed,
     Running
 }
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct App {
+    name: String,
+    exe_path: Arc<Path>,
+    icon: Handle
+}
+
+impl App {
+    fn from(name: String, exe_path: Arc<Path>, icon: Handle) -> Self {
+        Self {
+            name,
+            exe_path,
+            icon
+        }
+    }
+}
+
 
 // `apps` is split into two parts, where the first part apps[..`running_apps_offset`]
 // is the list of installed apps on the computer, and the second part apps[`running_apps_offset`..]
@@ -234,12 +326,12 @@ impl IncorporableApps {
         let installed_apps = platform::list_installed_apps();
         let running_apps_offset = installed_apps.len();
 
-        let incorporable_apps = Self {
+        let mut incorporable_apps = Self {
             inner: installed_apps,
             running_apps_offset
         };
 
-        let mut incorporable_apps = platform::list_running_apps(incorporable_apps);
+        platform::list_running_apps(&mut incorporable_apps);
 
         incorporable_apps.inner[running_apps_offset..]
             .sort_by(|a, b| desktop::ordering_by_alphabetical(&a.inner.name, &b.inner.name));
@@ -262,18 +354,20 @@ impl IncorporableApps {
     }
 
     fn set_app_is_selected_flag(&mut self, app: &App, flag: bool){ 
-        let set_app_is_selected_flag_in_slice = |apps: &mut [IncorporableApp]| {
-            let incorporable_app_opt = apps
+        self.on_find_exe_path(&app.exe_path, |incorporable_app| incorporable_app.is_selected = flag);
+    }
+    fn on_find_exe_path(&mut self, exe_path: &Path, mut f: impl FnMut(&mut IncorporableApp)) {
+        let mut on_find_app_in_slice = |incorporable_apps: &mut [IncorporableApp]| {
+            let incorporable_app_opt = incorporable_apps
                 .iter_mut()
-                .find(|incorporable_app| incorporable_app.inner.exe_path == app.exe_path);
+                .find(|incorporable_app| *incorporable_app.inner.exe_path == *exe_path);
 
             if let Some(incorporable_app) = incorporable_app_opt {
-                incorporable_app.is_selected = flag;
-            }           
+                f(incorporable_app);
+            }
         };
-
-        set_app_is_selected_flag_in_slice(self.installed_apps_mut());
-        set_app_is_selected_flag_in_slice(self.running_apps_mut());
+        on_find_app_in_slice(self.running_apps_mut());
+        on_find_app_in_slice(self.installed_apps_mut());
     }
 }
 

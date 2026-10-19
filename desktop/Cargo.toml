@@ -8,28 +8,30 @@ anyhow = "1.0.102"
 bytes = "1.11.0"
 chrono = { version = "0.4.44", features = ["serde"] }
 directories = "6.0.0"
+fastwebsockets = { version = "0.10.0", features = ["upgrade"] }
 futures = "0.3.32"
+hyper = "1.11.1"
 iced = { version = "0.14.0", features = ["advanced", "image", "tokio"] }
 image = "0.25.10"
 interprocess = { version = "2.4.2", features = ["tokio"] }
 notify = "8.2.0"
 rkyv = "0.8.16"
+qsu = { git = "https://github.com/tackmas/qsu.git", features = ["clap", "installer"] }
 screen_size = "0.1.0"
-serde = { version = "1.0.228", features = ["rc"] }
+serde = { version = "1.0.228", features = ["derive", "rc"] }
 serde_json = "1.0.149"
-systemicons = "0.9.13"
-sysinfo = "0.39.6"
-tokio = { version = "1.52.1", features = ["fs", "io-util", "macros", "rt", "rt-multi-thread", "sync", "time"]}
-qsu = { version = "0.10.1", features = ["clap", "installer", "tokio"] }
+tokio = { 
+    version = "1.52.1", 
+    features = ["fs", "io-util", "macros", "net", "rt", "rt-multi-thread", "sync", "time"]
+}
+tokio-tungstenite = "0.30.0"
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 
 [target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
 applications = "0.3.1"
 
 [target.'cfg(target_os = "windows")'.dependencies]
-app-finder = "=0.1.0"
-installed = "0.1.0"
-lnk = "0.6.4"
-parselnk = "0.1.1"
 win32-version-info = "0.1.0"
 windows = { 
     version = "0.62.2", 
@@ -49,10 +51,7 @@ windows = {
 }
 windows-icons = "0.4.0"
 wmi = "=0.18.4"
-winreg = "0.55.0"
-
-[patch.crates-io]
-sysinfo = { git = "https://github.com/tackmas/sysinfo.git", rev = "54b15fa5d79661357c68dd599381e4cdc919f0e1" }
+winreg = "0.56.0"
 
 [profile.release]
 debug = true

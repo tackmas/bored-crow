@@ -9,5 +9,6 @@
 	  "background": {
 	    "service_worker": "background.js",
 		"type": "module"
-	  }
+	  },
+	"host_permissions": ["ws://127.0.0.1/*"]
   }

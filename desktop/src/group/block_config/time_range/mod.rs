@@ -1,6 +1,7 @@
 mod custom;
 mod uniform;
 
+use std::path::PathBuf;
 use std::fmt::Debug;
 use std::sync::Arc;
 
@@ -22,7 +23,7 @@ use tokio::sync::oneshot;
 use tokio::task;
 use tokio::time::{self, Duration};
 
-use crate::platform::Blocker;
+use crate::killer::Killer;
 
 pub use self::custom::{CustomWeek, TimeRangesOnWeek};
 pub use self::uniform::UniformWeekdays;
@@ -114,7 +115,6 @@ impl<T: WeekScheduleT> WeekSchedule<T> {
         self,
         group: Arc<Group>,
         lock_config: LockConfig,
-        blocker: Blocker,
         unblocker_rx: oneshot::Receiver<()>
     ) 
     where 
@@ -124,15 +124,18 @@ impl<T: WeekScheduleT> WeekSchedule<T> {
         let empty_closure1 = async || {};
         let empty_closure2 = async |_| {};
 
-        let lock_when_blocked = lock_config.into_lock_when_blocked(&group, &blocker);
+        let lock_when_blocked = lock_config.into_lock_when_blocked(&group);
 
         let init_block = async || {
             if let Some(more_lock_config) = lock_when_blocked.flag {
-                group.lock(more_lock_config, &blocker);
+                group.lock(more_lock_config);
             } 
 
-            let process_names = group.process_names.iter().cloned();
-            blocker.block_processes(process_names).await;
+            let exes = group.exe_paths
+                .iter()
+                .map(|exe| PathBuf::from(exe.as_ref()))
+                .collect();
+            Killer::target(exes, group.websites.clone(), false).await;
         };
 
         self.logic(empty_closure2, init_block, empty_closure1).await;
@@ -149,14 +152,14 @@ impl<T: WeekScheduleT> WeekSchedule<T> {
                 let if_pre_start_time = async |until_start_unsigned: Duration| {
                     time::sleep(until_start_unsigned).await;
 
-                    block_until_unblock(&group, time_range_duration, &blocker, lock_when_blocked)
+                    block_until_unblock(&group, time_range_duration, lock_when_blocked)
                         .await;  
                 };
 
                 let if_inside_time_range = async || {
                     let until_end = time_range_duration - until_start_unsigned;
 
-                    block_until_unblock(&group, until_end, &blocker, lock_when_blocked).await;
+                    block_until_unblock(&group, until_end, lock_when_blocked).await;
                 };
 
                 let if_post_end_time = async || {
@@ -172,8 +175,11 @@ impl<T: WeekScheduleT> WeekSchedule<T> {
                 result = unblocker_rx => {
                     result.unwrap();
 
-                    let process_names = group.process_names.iter().cloned();
-                    blocker.unblock_processes(process_names).await;
+                    let exes = group.exe_paths
+                        .iter()
+                        .map(|exe| PathBuf::from(exe.as_ref()))
+                        .collect();
+                    Killer::untarget(exes, group.websites.clone(), false).await;
                 },
                 _ = run_block => {}
             }
@@ -182,21 +188,23 @@ impl<T: WeekScheduleT> WeekSchedule<T> {
 }
 
 async fn block_until_unblock(
-    group: &Group, block_duration: Duration, blocker: &Blocker, lock_when_blocked: LockWhenBlocked
+    group: &Group, block_duration: Duration, lock_when_blocked: LockWhenBlocked
 ) {
     if let Some(more_lock_config) = lock_when_blocked.flag {
-        group.lock(more_lock_config, blocker);
+        group.lock(more_lock_config);
     } 
-    let process_names = group.process_names.iter().cloned();
-    blocker.block_processes(process_names.clone()).await;
+    let exes: Vec<_> = group.exe_paths
+        .iter()
+        .map(|exe| PathBuf::from(exe.as_ref()))
+        .collect();
+    Killer::target(exes.clone(), group.websites.clone(), false).await;
 
     time::sleep(block_duration).await;
 
     if let Some(more_lock_config) = lock_when_blocked.flag {
-        group.unlock(more_lock_config, blocker);
+        group.unlock(more_lock_config);
     } 
-
-    blocker.unblock_processes(process_names).await;    
+    Killer::untarget(exes, group.websites.clone(), false).await;
 }
 
 

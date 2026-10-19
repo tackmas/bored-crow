@@ -29,7 +29,6 @@ use crate::modal;
 use crate::{
     action, bold_text, button_with_text, DARK_BEIGE, LENGTH_UNIT, Pad, RedBackground, semi_bold_text
 };
-use desktop::platform::Blocker;
 
 const COLOR_RED: Color = Color::from_rgb(1.0, 0.0, 0.0);
 

@@ -19,7 +19,6 @@ use serde::{Deserialize, Serialize};
 
 // Local
 use desktop::{
-    platform::{App, Blocker},
     unwrap_variant,
 };
 
@@ -65,13 +64,11 @@ impl BlockState {
         }
     }
 
-    pub async fn from_saved(saved: Saved, blocker: &Blocker) -> Self {
+    pub async fn from_saved(saved: Saved) -> Self {
         let guigroups = future::join_all(
             saved.groups
                 .into_iter()
-                .map(|saved_group| {
-                    GUIGroup::from_saved(saved_group, blocker)
-                })
+                .map(GUIGroup::from_saved)
         ).await;
             
         Id::init_with(&guigroups).unwrap();

@@ -7,7 +7,6 @@ use std::sync::Arc;
 // External
 use futures::future;
 
-use interprocess::local_socket::{GenericNamespaced, ListenerOptions, Stream, ToNsName};
 use interprocess::local_socket::tokio::Listener;
 
 use futures::StreamExt;
@@ -28,27 +27,19 @@ use desktop::{APP_NAME, can_uninstall};
 use desktop::group::Group;
 use desktop::saved::Saved;
 use desktop::ipc::{Request, Response, Signal, ServerBound, IPCServerExt};
-use desktop::platform::{App, Blocker};
 
 use crate::Shutdown;
 
 pub struct State {
-    pub blocker: Blocker,
     pub groups: Vec<Arc<Group>>,
     pub uninstall_tx: mpsc::Sender<Shutdown>
 }
 
 impl State {
     pub async fn load(uninstall_tx: mpsc::Sender<Shutdown>) -> Self {
-        let blocker = Blocker::new()
-            .await
-            .unwrap();
-        let groups = load_groups_from_disk(&blocker).await;
-
-
+        let groups = load_groups_from_disk().await;
 
         Self { 
-            blocker, 
             groups,
             uninstall_tx
         }
@@ -103,7 +94,7 @@ impl State {
                 println!("Notify GUI startup");
             },
             Signal::GUIExited => {
-                self.groups = load_groups_from_disk(&self.blocker).await;
+                self.groups = load_groups_from_disk().await;
 
                 let is_any_group_blocked = self.groups
                     .iter()
@@ -143,7 +134,7 @@ impl State {
                 let desktop_is_running = self.groups.is_empty();
 
                 let response = if desktop_is_running {
-                    self.groups = load_groups_from_disk(&self.blocker).await;
+                    self.groups = load_groups_from_disk().await;
                     let response = response().await;
                     self.idle();
 
@@ -170,14 +161,14 @@ impl State {
 }
 
 
-pub async fn load_groups_from_disk(blocker: &Blocker) -> Vec<Arc<Group>> {
+pub async fn load_groups_from_disk() -> Vec<Arc<Group>> {
     let saved = Saved::load();
 
     future::join_all(
         saved.groups
             .into_iter()
             .map(|saved_group| {
-                Group::from_saved(saved_group, blocker)
+                Group::from_saved(saved_group)
             })
     ).await
 }

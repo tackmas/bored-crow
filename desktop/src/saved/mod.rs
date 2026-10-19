@@ -1,11 +1,12 @@
-use std::fs;
-use std::path::PathBuf;
+use std::fs::{self, OpenOptions};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use directories::ProjectDirs;
 
 use serde::{Deserialize, Serialize};
 
-use serde_json;
+use tokio::fs::OpenOptions as TokioOpenOptions;
 
 use crate::{APP_NAME, USERNAME};
 use crate::group::{BlockRuleKind, Id};
@@ -26,7 +27,6 @@ impl Saved {
         let json = fs::read_to_string(&path).unwrap();
 
         Self::from_json(&json)
-            .unwrap_or_else(Self::new)
     }
 
     pub async fn async_load() -> Self {
@@ -34,15 +34,23 @@ impl Saved {
         let json = tokio::fs::read_to_string(&path).await.unwrap();
 
         Self::from_json(&json)
-            .unwrap_or_else(Self::new)
     }
 
-    fn from_json(json: &str) -> Option<Self> {
+    fn from_json(json: &str) -> Self {
         if json.is_empty() {
-            return None;
+            return Self::new();
         }
 
-        Some(serde_json::from_str(json).unwrap())
+        serde_json::from_str(json)
+            .unwrap_or_else(|_| {
+                OpenOptions::new()
+                    .write(true)
+                    .truncate(true)
+                    .open(state_path())
+                    .unwrap();
+
+                Self::new()
+            })
     }
 
     pub async fn async_save(&self) {
@@ -99,10 +107,11 @@ async fn async_state_path() -> PathBuf {
     state_path
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Group {
     pub id: Id,
     pub name: String,
-    pub apps: Vec<String>,
+    pub exe_paths: Vec<Arc<Path>>,
+    pub websites: Vec<String>,
     pub block_config: Option<BlockRuleKind>
 }

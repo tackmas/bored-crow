@@ -16,12 +16,10 @@ use iced::{
 use serde::{Deserialize, Serialize};
 
 use desktop::{
-    platform::{App, Blocker},
     unwrap_variant,
 };
 
 use desktop::group::{AsId, BlockConfig, BlockRuleKind, Group, Id};
-use desktop::platform::ProcessName;
 use desktop::saved::Group as SavedGroup;
 
 use crate::{action, button_with_text, Route, SCREEN_SIZE};
@@ -78,10 +76,10 @@ impl GUIGroup {
         }
     }
     pub fn new_with_new_guigroup(new_guigroup: GroupEditor) -> Self {
-        let (group_name, selected_process_names) = new_guigroup.into_parts();
+        let (group_name, selected_exe_paths, selected_websites) = new_guigroup.into_parts();
 
         let group = Arc::new(
-            Group::new_with_process_names(selected_process_names)
+            Group::with(selected_exe_paths, selected_websites)
         );
 
         Self {
@@ -93,8 +91,8 @@ impl GUIGroup {
         }
     }
 
-    pub async fn from_saved(saved_group: SavedGroup, blocker: &Blocker) -> Self {
-        let group = Group::from_saved(&saved_group, blocker).await;
+    pub async fn from_saved(saved_group: SavedGroup) -> Self {
+        let group = Group::from_saved(&saved_group).await;
         let is_blocked = group.is_blocked();
 
         Self {
@@ -106,15 +104,14 @@ impl GUIGroup {
         }
     }
     pub fn into_saved_group(&self, block_rule_kind: Option<BlockRuleKind>) -> SavedGroup {
-        let apps = self.group.process_names
-            .iter()
-            .map(|process_name| String::from(process_name.0.as_ref()))
-            .collect();
+        let exe_paths = self.group.exe_paths.clone();
+        let websites = self.group.websites.clone();
 
         SavedGroup {
             id: self.as_id(),
             name: self.name.clone(),
-            apps,
+            exe_paths,
+            websites,
             block_config: block_rule_kind
         }
     }
@@ -139,14 +136,14 @@ impl GUIGroup {
 
                     let action = edit_guigroup.update(msg, all_names);
 
-                    self.handle_m_gg_action(action)
+                    self.handle_g_e_action(action)
                 }
                 (None, Route::Open(())) => {
                     if self.group.is_blocked() {
                         return Action::none();
                     }
 
-                    let edit_guigroup = GroupEditor::from(self.name.clone(), &self.group.process_names);
+                    let edit_guigroup = GroupEditor::with(self.name.clone(), &self.group.exe_paths, self.group.websites.clone());
                     self.modal = Some(Modal::EditSelf(edit_guigroup));
 
                     Action::none().open_modal()
@@ -209,7 +206,7 @@ impl GUIGroup {
         .map_task(Message::BlockConfig)
     }
 
-    fn handle_m_gg_action(&mut self, mut action: g_e::Action) -> Action {
+    fn handle_g_e_action(&mut self, mut action: g_e::Action) -> Action {
         match action.custom_opt.take() {
             None => action.with_custom(None),
             Some(g_e::CA::Close) => {
@@ -225,14 +222,15 @@ impl GUIGroup {
 
                 let edit_guigroup = unwrap_variant!(modal, Modal::EditSelf => yo);
 
-                let (group_name, selected_process_names) = edit_guigroup.into_parts();
+                let (group_name, selected_exe_paths, selected_websites) = edit_guigroup.into_parts();
 
                 self.name = group_name;
 
                 let group_as_mut = Arc::get_mut(&mut self.group)
                     .expect("Editing the group means the group is not currently being blocked, \
                         therefore the blocker side doesn't have a Arc to the group");
-                group_as_mut.process_names = selected_process_names;
+                group_as_mut.exe_paths = selected_exe_paths;
+                group_as_mut.websites = selected_websites;
 
                 action.with_custom(None).close_modal().save()
             }
