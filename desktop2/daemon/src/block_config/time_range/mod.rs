@@ -1,5 +1,5 @@
-pub mod custom;
-pub mod uniform;
+mod custom;
+mod uniform;
 
 use std::path::PathBuf;
 use std::fmt::Debug;

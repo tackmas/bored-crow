@@ -1,6 +1,6 @@
 
-pub mod timer;
-pub mod time_range;
+mod timer;
+mod time_range;
 
 use std::path::Path;
 use std::pin::pin;
