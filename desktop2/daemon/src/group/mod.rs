@@ -1,5 +1,5 @@
-pub mod block_config;
-pub mod id;
+
+mod id;
 
 use std::any::TypeId;
 use std::borrow::Cow;
@@ -17,9 +17,10 @@ use tokio::sync::oneshot;
 use tokio::task::{self, JoinHandle};
 
 
-use self::block_config::{BlockRuleKind};
-use self::block_config::killer::Targetable;
-use self::id::{AsId, GroupId};
+use crate::block_config::{BlockRuleKind};
+use crate::killer::Targets;
+
+pub use self::id::{GroupId};
 
 struct GroupUnblocker {
     id: GroupId,
@@ -86,7 +87,7 @@ impl Group {
             let is_locked = is_locked.clone();
 
             task::spawn(async move {
-                self.config.block_inner(is_locked, unblocker_rx).await;
+                self.config.block_rule_kind.block(&self.config.targets, &is_locked, unblocker_rx).await;
 
                 self
             })
@@ -187,7 +188,7 @@ impl From<GroupConfig> for Group {
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct GroupConfig {
-    pub targetable: Targetable,
+    pub targets: Targets,
     pub block_rule_kind: BlockRuleKind,
 }
 

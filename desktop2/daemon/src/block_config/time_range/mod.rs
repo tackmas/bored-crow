@@ -24,13 +24,12 @@ use tokio::sync::oneshot;
 use tokio::task;
 use tokio::time::{self, Duration};
 
-use super::killer::{Killer, Targetable};
+use crate::killer::{Killer, Targets};
 
 pub use self::custom::{CustomWeek, TimeRangesOnWeek};
 pub use self::uniform::UniformWeekdays;
 
-use super::{Group, LockWhenBlocked};
-use super::LockConfig;
+use super::{LockConfig, LockWhenBlocked};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct TimeRange {
@@ -88,7 +87,7 @@ where
 {
     pub(super) async fn block_with_time_range(
         &self,
-        targetable: &Targetable,
+        targets: &Targets,
         is_locked: &AtomicBool,
         lock_when_blocked: LockWhenBlocked,
     ) -> ! {
@@ -101,7 +100,7 @@ where
                 more_lock_config.enable();
             } 
 
-            Killer::target(targetable.clone(), false).await;
+            Killer::target(targets.clone(), false).await;
         };
 
         self.logic(empty_closure2, init_block, empty_closure1).await;
@@ -117,14 +116,14 @@ where
             let if_pre_start_time = async |until_start_unsigned: Duration| {
                 time::sleep(until_start_unsigned).await;
 
-                block_until_unblock(targetable, is_locked, lock_when_blocked, time_range_duration)
+                block_until_unblock(targets, is_locked, lock_when_blocked, time_range_duration)
                     .await;  
             };
 
             let if_inside_time_range = async || {
                 let until_end = time_range_duration - until_start_unsigned;
 
-                block_until_unblock(targetable, is_locked, lock_when_blocked, until_end).await;
+                block_until_unblock(targets, is_locked, lock_when_blocked, until_end).await;
             };
 
             let if_post_end_time = async || {
@@ -168,7 +167,7 @@ where
 }
 
 async fn block_until_unblock(
-    targetable: &Targetable,
+    targets: &Targets,
     is_locked: &AtomicBool,
     lock_when_blocked: LockWhenBlocked,
     block_duration: Duration, 
@@ -177,7 +176,7 @@ async fn block_until_unblock(
         is_locked.store(true, Ordering::SeqCst);
         more_lock_config.enable();
     } 
-    Killer::target(targetable.clone(), false).await;
+    Killer::target(targets.clone(), false).await;
 
     time::sleep(block_duration).await;
 
@@ -185,7 +184,7 @@ async fn block_until_unblock(
         is_locked.store(false, Ordering::SeqCst);
         more_lock_config.disable();
     } 
-    Killer::untarget(targetable.clone(), false).await;
+    Killer::untarget(targets.clone(), false).await;
 }
 
 

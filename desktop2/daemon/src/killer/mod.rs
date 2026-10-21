@@ -99,27 +99,27 @@ impl Killer {
             );       
     }
     pub async fn target(
-        targetable: Targetable, browsers_without_extension: bool
+        targetable: Targets, browsers_without_extension: bool
     ) {
         Killer::send(Message::Target { targetable, browsers_without_extension }).await;
     }
     pub async fn untarget(
-        targetable: Targetable, browsers_without_extension: bool
+        targetable: Targets, browsers_without_extension: bool
     ) {
         Killer::send(Message::Untarget { targetable, browsers_without_extension }).await;
     }
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
-pub struct Targetable {
+pub struct Targets {
     pub exes: Vec<PathBuf>,
     pub websites: Vec<String>,
 }
 
 #[derive(Debug, IntoStaticStr)]
 enum Message {
-    Target { targetable: Targetable, browsers_without_extension: bool },
-    Untarget { targetable: Targetable, browsers_without_extension: bool },
+    Target { targetable: Targets, browsers_without_extension: bool },
+    Untarget { targetable: Targets, browsers_without_extension: bool },
 }
 
 // Its Sender counterpart must be the static `KILLER`. 
@@ -256,7 +256,7 @@ async fn handle_recieved_msg(
 ) {
     match msg {
         Message::Target { targetable, browsers_without_extension } => {
-            let Targetable { exes, websites } = targetable;
+            let Targets { exes, websites } = targetable;
 
             if *target_browsers_without_extension_amount == 0 {
                 *browsers_exe = platform::get_browser_exes_on_system();
@@ -282,7 +282,7 @@ async fn handle_recieved_msg(
             }
         }
         Message::Untarget { targetable, browsers_without_extension } => {
-            let Targetable { exes, websites } = targetable;
+            let Targets { exes, websites } = targetable;
 
             *target_browsers_without_extension_amount -= browsers_without_extension as usize;
 

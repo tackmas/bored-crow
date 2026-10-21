@@ -1,5 +1,5 @@
 
-use daemon::run_daemon;
+use daemon::service;
 
 
 fn main() {
@@ -7,5 +7,5 @@ fn main() {
         .with_env_filter("daemon=debug")
         .init();
 
-    run_daemon();
+    service::run_daemon();
 }

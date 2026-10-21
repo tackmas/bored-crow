@@ -10,9 +10,9 @@ use tokio::sync::oneshot;
 use tokio::task;
 use tokio::time::{self, Duration};
 
-use super::killer::{Killer, Targetable};
+use crate::killer::{Killer, Targets};
 
-use super::{Group, LockWhenBlocked, MoreLockConfig};
+use super::{LockWhenBlocked, MoreLockConfig};
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Timer {
@@ -42,7 +42,7 @@ impl Timer {
 
     pub(super) async fn block_group(
         &self,
-        targetable: &Targetable,
+        targets: &Targets,
         is_locked: &AtomicBool,
         lock_when_blocked: LockWhenBlocked,
     ) {
@@ -56,7 +56,7 @@ impl Timer {
                 more_lock_config.enable();
             }
 
-            Killer::target(targetable.clone(), false).await;
+            Killer::target(targets.clone(), false).await;
 
             let diff_std = diff
                 .to_std()
@@ -72,7 +72,7 @@ impl Timer {
                 more_lock_config.disable();
             } 
 
-            Killer::untarget(targetable.clone(), false).await;
+            Killer::untarget(targets.clone(), false).await;
 
         }
     }

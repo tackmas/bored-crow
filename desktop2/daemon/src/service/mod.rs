@@ -1,4 +1,4 @@
-pub(crate) mod run;
+mod state;
 
 // Std
 use std::env;
@@ -17,7 +17,7 @@ use qsu::rt::{Demise, InitCtx, RunCtx, RunEnv, SrvAppRt, SvcEvt, TermCtx, Servic
 
 use crate::APP_NAME;
 
-use self::run::State;
+use self::state::State;
 
 enum _Error {
     InvalidMessage,

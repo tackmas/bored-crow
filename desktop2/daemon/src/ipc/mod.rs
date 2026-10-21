@@ -14,17 +14,10 @@ use interprocess::local_socket::{GenericNamespaced, ListenerOptions, ToNsName};
 
 use serde::{Deserialize, Serialize};
 
-
 use crate::APP_NAME;
+use crate::group::{Group, GroupConfig, GroupId};
 
 use self::ipc_conn::{IPCConn, Lines, SendType};
-
-pub use super::group::{Group, GroupConfig};
-pub use super::group::block_config::{
-    BlockRuleKind, CustomWeek, LockConfig, LockWhenBlocked, MoreLockConfig,
-    Timer, TimeRange, TimeRangesOnWeek, UniformWeekdays, WeekSchedule
-};
-pub use super::group::id::{AsId, GroupId};
 
 pub struct Requester(IPCConn);
 

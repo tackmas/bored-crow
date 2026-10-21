@@ -1,5 +1,4 @@
-pub mod group;
-pub mod ipc;
+
 
 // Std
 use std::io::{Error as IoError, ErrorKind, Result as IoResult};
@@ -31,14 +30,13 @@ use wmi::{Variant, WMIConnection, WMIError};
 
 // Local
 use crate::{APP_NAME};
-use crate::saved::{Disk};
-use self::group::{Group, Error as GroupError, AllGroupUnblockers};
-use self::group::block_config::{PROHIBIT_UNINSTALL_COUNT};
-use self::ipc::{
+use crate::block_config::{PROHIBIT_UNINSTALL_COUNT};
+use crate::ipc::{
     Notification, Notifier, RecievedConn, Request, 
     RequestError, Response, Responder, Server
-
 };
+use crate::group::{Group, Error as GroupError, AllGroupUnblockers};
+use crate::saved::{Disk};
 
 use super::Shutdown;
 

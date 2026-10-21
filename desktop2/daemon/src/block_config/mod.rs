@@ -1,4 +1,4 @@
-pub mod killer;
+
 pub mod timer;
 pub mod time_range;
 
@@ -14,10 +14,7 @@ use serde::{Deserialize, Serialize};
 use tokio::sync::oneshot;
 use tokio::task::{self, JoinHandle};
 
-use super::{Group, GroupConfig};
-use super::id::{AsId, GroupId};
-
-use self::killer::{Killer};
+use crate::killer::{Killer, Targets};
 pub use self::timer::Timer;
 pub use self::time_range::{CustomWeek, TimeRange, TimeRangesOnWeek, UniformWeekdays, WeekSchedule};
 
@@ -33,7 +30,6 @@ fn decrease_prohibit_uninstall_count() {
     println!("Decreased prohibit uninstall count. New value: {}", old - 1)
 }
 
-
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub enum BlockRuleKind {
     // Timer
@@ -43,42 +39,35 @@ pub enum BlockRuleKind {
     UniformWeekSchedule(WeekSchedule<UniformWeekdays>, LockConfig)
 }
 
-impl GroupConfig {
-    pub(super) async fn block_inner(&self, is_locked: Arc<AtomicBool>, unblocker_rx: oneshot::Receiver<()>) {
-        match &self.block_rule_kind {
+impl BlockRuleKind {
+    pub(super) async fn block(
+        &self, targets: &Targets, is_locked: &AtomicBool, unblocker_rx: oneshot::Receiver<()>
+    ) {
+        match self {
             BlockRuleKind::Timer(timer, lock_when_blocked) => { 
                 let block = pin!(
-                    timer.block_group(&self.targetable, &is_locked, *lock_when_blocked)
+                    timer.block_group(targets, is_locked, *lock_when_blocked)
                 );
                 select(block, unblocker_rx).await;
-                Killer::untarget(self.targetable.clone(), false).await;
+                Killer::untarget(targets.clone(), false).await;
             },
             BlockRuleKind::CustomWeekSchedule(custom_week_schedule, lock_config) => {
-                let block = |lock_when_blocked| {
-                    let custom_week_schedule = &custom_week_schedule;
-                    let targetable = &self.targetable;
-                    let is_locked = &is_locked;
-                    async move {
-                        custom_week_schedule
-                            .block_with_time_range(targetable, is_locked, lock_when_blocked).await as ();
-                    }
+                let block = |lock_when_blocked| async move {
+                    custom_week_schedule
+                        .block_with_time_range(targets, is_locked, lock_when_blocked).await as ();
                 };
 
                 join(lock_config, &is_locked, unblocker_rx, block).await;
-                Killer::untarget(self.targetable.clone(), false).await;
+                Killer::untarget(targets.clone(), false).await;
             }
             BlockRuleKind::UniformWeekSchedule(uniform_week_schedule, lock_config) => {
-                let block = |lock_when_blocked| {
-                    let uniform_week_schedule = &uniform_week_schedule;
-                    let targetable = &self.targetable;
-                    let is_locked = &is_locked;
-                    async move {
-                        uniform_week_schedule
-                            .block_with_time_range(targetable, is_locked, lock_when_blocked).await as ();
-                    }
+                let block = |lock_when_blocked| async move {
+                    uniform_week_schedule
+                        .block_with_time_range(targets, is_locked, lock_when_blocked).await as ();
                 };
+
                 join(lock_config, &is_locked, unblocker_rx, block).await;
-                Killer::untarget(self.targetable.clone(), false).await;
+                Killer::untarget(targets.clone(), false).await;
             }
         };
     }
