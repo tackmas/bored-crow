@@ -1,12 +1,15 @@
 
 use std::iter;
+use std::sync::{Arc};
 
 use iced::{Element, Length, Padding};
 use iced::alignment::{Vertical};
-use iced::widget::{button, column, row, scrollable, Space, text, text_input};
+use iced::widget::{button, column, Image, row, scrollable, Space, text, text_input};
 
 use crate::action;
 use crate::utils::{LENGTH_UNIT, vertical_scrollable};
+
+use super::common;
 
 
 pub enum CustomAction {
@@ -26,7 +29,7 @@ pub type Action = action::Action<CA, Message>;
 #[derive(Debug)]
 pub struct WebsitesTab {
     inputted_website_text: String,
-    selected_websites: Vec<String>
+    selected_websites: Vec<Arc<str>>
 }
 
 impl WebsitesTab {
@@ -36,7 +39,7 @@ impl WebsitesTab {
             selected_websites: Vec::new()
         }
     }
-    pub fn with_selected_websites(selected_websites: Vec<String>) -> Self {
+    pub fn with_selected_websites(selected_websites: Vec<Arc<str>>) -> Self {
         Self {
             inputted_website_text: String::new(),
             selected_websites
@@ -48,10 +51,15 @@ impl WebsitesTab {
     pub fn update(&mut self, message: Message) -> Action {
         match message {
             Message::AddInputtedWebsite(website) => {
-                if self.selected_websites.contains(&website) {
-                    return Action::none()
+                if self.selected_websites
+                    .iter()
+                    .find(|s| ***s == *website)
+                    .is_some()
+                {
+                    return Action::none();
                 }
-                self.selected_websites.push(website);
+                
+                self.selected_websites.push(website.into());
 
                 Action::none()
             }
@@ -70,11 +78,11 @@ impl WebsitesTab {
 }
 
 impl WebsitesTab {
-    pub fn view(&self) -> Element<'_, Message> {
+    pub fn view(&self, is_group_blocked: bool) -> Element<'_, Message> {
         let website_selection = website_selection(&self.inputted_website_text);
-        let display_selected_websites = removable_selected_websites_in_scrollable(&self.selected_websites);
+        let rswvs = removable_selected_websites_vertical_scrollable(&self.selected_websites, is_group_blocked);
 
-        column![website_selection, display_selected_websites]
+        column![website_selection, rswvs]
             .into()
     }   
 }
@@ -91,48 +99,26 @@ fn website_selection(inputted_website_text: &str) -> Element<'_, Message> {
         .into()
 }
 
-fn removable_selected_websites_in_scrollable(selected_websites: &[String]) -> Element<'_, Message> {
+fn removable_selected_websites_vertical_scrollable<'a, S: AsRef<str>>(selected_websites: &'a [S], is_group_blocked: bool) -> Element<'a, Message> {
     let header = iter::once(Element::from("Selected websites"));
 
     let selected_websites = selected_websites
         .iter()
         .enumerate()
         .map(|(i, selected_website)| {
-            removable_selected_website(selected_website, i)
+            const ICON_IMAGE: Option<Image> = None;
+            let on_press = move || Message::RemoveSelectedWebsite { idx: i };
+
+            common::selected_removable_target_row(ICON_IMAGE, selected_website.as_ref(), on_press, is_group_blocked)
         });
 
     vertical_scrollable(header.chain(selected_websites))
         .into()
 }
 
-fn removable_selected_website(selected_website: &str, selected_websites_idx: usize) -> Element<'_, Message> {
-    let custom_text = |str| {
-        text(str)
-            .size(*LENGTH_UNIT * 1.5)
-            .align_y(Vertical::Center)
-            .height(*LENGTH_UNIT * 2.0)
-    };    
-    let button = {
-        let button_text = custom_text("Remove");
-
-        button(button_text)
-            .on_press_with(move || Message::RemoveSelectedWebsite { idx: selected_websites_idx})
-            .padding(Padding::ZERO.horizontal(*LENGTH_UNIT / 2.0))
-    };
-
-    row![
-        custom_text(selected_website), 
-        Space::new().width(Length::Fill), 
-        button
-    ]
-    .align_y(Vertical::Center)
-    .spacing(*LENGTH_UNIT / 2.0)
-    .padding(*LENGTH_UNIT / 2.0)
-    .into()   
-}
 
 impl WebsitesTab {
-    pub fn into_websites(self) -> Vec<String> {
+    pub fn into_websites(self) -> Vec<Arc<str>> {
         self.selected_websites
     }
 }

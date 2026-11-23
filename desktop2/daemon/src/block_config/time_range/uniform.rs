@@ -1,14 +1,13 @@
 
-use chrono::{Weekday, WeekdaySet};
+use chrono::{Weekday};
 
 use serde::{Deserialize, Serialize};
 
-use super::{TimeRange, WeekScheduleT};
+use super::{TimeRange, WeekdaySet, WeekScheduleT};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct UniformWeekdays {
     pub time_range: TimeRange,
-    #[serde(with = "super::weekday_set_serde")]
     pub enabled_weekdays: WeekdaySet,
 }
 
@@ -26,7 +25,7 @@ impl WeekScheduleT for UniformWeekdays {
         self.enabled_weekdays
     }
     fn time_range_on_weekday(&self, weekday: Weekday) -> Option<&TimeRange> {
-        self.enabled_weekdays
+        self.enabled_weekdays.0
             .contains(weekday)
             .then_some(&self.time_range)
     }

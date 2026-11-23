@@ -1,6 +1,7 @@
 
 use std::{thread};
 use std::io::{Error as IOError, Result as IoResult, Write};
+use std::ffi::{OsString};
 use std::fs::{create_dir_all, File, read_to_string, rename, write};
 use std::marker::{PhantomData};
 use std::path::{Path, PathBuf};
@@ -35,17 +36,17 @@ pub struct Saved {
 */
 pub trait Disk: DeserializeOwned + Serialize {
     // Without the extension. For example with a file "yoyoyo.json", set FILE_NAME to "yoyoyo" 
-    const FILE_NAME: &str;
+    const RELATIVE_PATH: &str;
 
     async fn save(&self) -> Result<(), IOError> {
-        let file_path = async_file_path(Self::FILE_NAME.as_ref()).await;
+        let file_path = async_abs_file_path(Self::RELATIVE_PATH).await;
 
         let json = serde_json::to_string_pretty(self)?;
         tokio_fs::write(file_path, json).await
     }
 
     async fn load() -> Result<Self, IOError> {
-        let file_path = async_file_path(Self::FILE_NAME.as_ref()).await;
+        let file_path = async_abs_file_path(Self::RELATIVE_PATH).await;
         let json = tokio_read_to_string(&file_path).await?;
 
         serde_json::from_str(&json)
@@ -74,16 +75,20 @@ impl<T: Disk + Send + 'static> SaveSender<T> {
     pub fn init_save_thread() -> Result<SaveSender<T>, &'static str> {
         static INIT_SAVE_THREAD_DONE: AtomicBool = AtomicBool::new(false);
 
+        let (save_tx, save_rx) = sync_mpsc::channel::<SaveJob<T>>();
+
+        let rel_path: &Path = <T as Disk>::RELATIVE_PATH.as_ref();
+        let path_to_target_file = abs_file_path(rel_path);
+        let rel_path_to_temp_file = rel_path_to_temp_file(rel_path)?;
+
+        let path_to_temp_file = abs_file_path(&rel_path_to_temp_file);
+
         if INIT_SAVE_THREAD_DONE.swap(true, Ordering::SeqCst) {
             return Err("Already initialized")
         }
         
-        let (save_tx, save_rx) = sync_mpsc::channel::<SaveJob<T>>();
 
         thread::spawn(move || {
-            let file_name = <T as Disk>::FILE_NAME;
-            let path_to_target_file = get_file_path(format!("{file_name}.json").as_ref());
-            let path_to_temp_file = get_file_path(format!("{file_name}_temp.json").as_ref());
 
             for (to_save, reply_tx) in save_rx.iter() {
                 let res = save_to_disk(&to_save, &path_to_temp_file, &path_to_target_file);
@@ -107,6 +112,25 @@ impl<T: Disk + Send + 'static> SaveSender<T> {
     }
 }
 
+fn rel_path_to_temp_file(relative_path: &Path) -> Result<PathBuf, &'static str> {
+    let rel_path_to_temp_file = 'yo: {
+        let prefix = relative_path.file_prefix().ok_or("`RELATIVE_PATH` does not have a file name")?;
+        const TEMP_SUFFIX_LEN: usize = "_temp".len();
+        let len = relative_path.as_os_str().len() + TEMP_SUFFIX_LEN;
+        let mut rel_path_to_temp_file = OsString::with_capacity(len);
+        rel_path_to_temp_file.push(prefix);
+        rel_path_to_temp_file.push("_temp");
+        let Some(extension) = relative_path.extension() else {
+            break 'yo rel_path_to_temp_file;
+        };
+        rel_path_to_temp_file.push(".");
+        rel_path_to_temp_file.push(extension);
+        rel_path_to_temp_file
+    };
+
+    Ok(PathBuf::from(rel_path_to_temp_file))
+}
+
 fn save_to_disk<T: Serialize>(to_save: &T, path_to_temp_file: &Path, path_to_target_file: &Path) -> IoResult<()> {
     let json = serde_json::to_string_pretty(to_save)?;
     let mut file = File::create(path_to_temp_file)?;
@@ -119,7 +143,7 @@ fn load<T>(file_name: &Path) -> Result<T, IOError>
 where 
     T: DeserializeOwned
 {
-    let file_path = get_file_path(file_name);
+    let file_path = abs_file_path(file_name);
     let json = read_to_string(&file_path)?;
 
     serde_json::from_str(&json)
@@ -134,7 +158,7 @@ async fn async_load<'a, T>(file_name: &Path) -> Result<T, IOError>
 where 
     T: DeserializeOwned
 {
-    let file_path = async_file_path(file_name).await;
+    let file_path = async_abs_file_path(file_name).await;
     let json = tokio_read_to_string(&file_path).await?;
 
     serde_json::from_str(&json)
@@ -149,14 +173,14 @@ async fn async_save<'a, T>(file_name: &Path, to_save: &T)
 where 
     T: Serialize
 {
-    let file_path = async_file_path(file_name).await;
+    let file_path = async_abs_file_path(file_name).await;
 
     // let saved = to_save.to_saved();
     let json = serde_json::to_string_pretty(to_save).unwrap();
     tokio::fs::write(file_path, json).await.unwrap();
 }
 
-fn get_file_path(file_name: &Path) -> PathBuf {
+pub fn abs_file_path(rel_path: impl AsRef<Path>) -> PathBuf {
     let proj_dirs =
         ProjectDirs::from("", "", APP_NAME).expect("could not determine directories");
 
@@ -164,10 +188,10 @@ fn get_file_path(file_name: &Path) -> PathBuf {
 
     create_dir_all(data_local_dir).expect("Failed to create data dir");
 
-    data_local_dir.join(file_name)
+    data_local_dir.join(rel_path)
 }
 
-async fn async_file_path(file_name: &Path) -> PathBuf {
+async fn async_abs_file_path(rel_path: impl AsRef<Path>) -> PathBuf {
     let proj_dirs =
         ProjectDirs::from("", "", APP_NAME).expect("could not determine directories");
     
@@ -177,7 +201,7 @@ async fn async_file_path(file_name: &Path) -> PathBuf {
         .await
         .expect("Failed to create data dir");
 
-    data_local_dir.join(file_name)
+    data_local_dir.join(rel_path)
 }
 
 /*

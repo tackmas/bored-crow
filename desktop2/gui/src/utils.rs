@@ -1,12 +1,17 @@
 
 use std::sync::{LazyLock};
 
-use iced::{Background, Color, Element, Length, Padding, Size};
+use bytes::{Bytes};
+
+use iced::{Background, Color, Element, Length, Padding, Size, Task};
 use iced::font::{Font, Weight};
 use iced::widget::{
     Button, button, column, Container, container, row, 
     Scrollable, scrollable, Text, text
 };
+use iced::widget::image::{Handle};
+
+use image::{RgbaImage};
 
 #[macro_export]
 macro_rules! tab_selection {
@@ -156,6 +161,31 @@ where
     }
 }
 
+pub fn tab_button2<'a, E1, E2, T, M>(
+    button_appearance: impl FnOnce(IsTabActive) -> E1,
+    modify_button: impl FnOnce(Button<'a, M>) -> E2, 
+    current_selected_tab: T,
+    this_tab: T,
+    on_press: impl Fn() -> M + 'a
+) -> Element<'a, M> 
+where 
+    E1: Into<Element<'a, M>>,
+    E2: Into<Element<'a, M>>,
+    M: 'a + Clone,
+    T: Eq
+{
+    let is_tab_active = IsTabActive(this_tab == current_selected_tab);
+
+    if is_tab_active.0 {
+        button_appearance(is_tab_active).into()
+    } else {
+        let button = Button::new(button_appearance(is_tab_active))
+            .on_press_with(on_press);
+
+        modify_button(button).into()
+    }
+}
+
 pub fn tab_selection<'a, F, M, const N: usize, T>(
     button_appearances: [(F, T); N],
     current_selected_tab: T,
@@ -187,3 +217,40 @@ pub fn vertical_scrollable<'a, M: 'a>(elements: impl IntoIterator<Item = Element
     scrollable(column(elements.into_iter()))
         .spacing(0)
 }
+
+pub fn image_to_handle(image: RgbaImage) -> Handle {
+    let (width, height) = image.dimensions();
+    let bytes = Bytes::from(image.into_vec());
+    Handle::from_rgba(width, height, bytes)   
+}
+
+pub trait TaskTuple<A> {
+    type Mapped<B>;
+
+    fn push_task(self, task: Task<A>) -> Self;
+
+    fn map_task<B>(self, f: impl FnMut(A) -> B + Send + 'static) -> Self::Mapped<B>
+    where 
+        A: Send + 'static,
+        B: Send + 'static;
+}
+
+impl<A, T> TaskTuple<A> for (T, Task<A>) 
+where 
+    A: 'static
+{
+    type Mapped<B> = (T, Task<B>);
+
+    fn push_task(self, task: Task<A>) -> Self {
+        (self.0, Task::batch([self.1, task]))
+    }
+
+    fn map_task<B>(self, f: impl FnMut(A) -> B + Send + 'static) -> Self::Mapped<B> 
+    where 
+        A: Send + 'static,
+        B: Send + 'static
+    {
+        (self.0, self.1.map(f))
+    }
+}
+

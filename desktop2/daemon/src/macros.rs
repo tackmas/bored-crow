@@ -19,11 +19,13 @@ macro_rules! impl_into_parts {
     };
 }
 
+
+
 #[macro_export]
 macro_rules! unwrap_variant {
-    ($self:expr, $variant:path => $($variable:ident),+) => {
+    ($self:expr, $variant:pat => $out:expr) => {
         match $self {
-            $variant($($variable),+) => ($($variable),+),
+            $variant => $out,
             _ => panic!("Wrong enum variant"),
         }
     };

@@ -1,3 +1,6 @@
+
+mod enum_from;
+
 use proc_macro::TokenStream;
 use quote::quote;
 use syn::{Data, DataStruct, DeriveInput, Error, Field, Fields, parse_macro_input};
@@ -45,4 +48,9 @@ pub fn derive_deref_mut(input: TokenStream) -> TokenStream {
         }
     }
     .into()
+}
+
+#[proc_macro_derive(From)]
+pub fn derive_from(input: TokenStream) -> TokenStream {
+    enum_from::derive_from(input)
 }

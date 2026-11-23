@@ -4,22 +4,30 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+anyhow = "1.0.104"
+async-scoped = { version = "0.9.0", features = ["use-tokio"] }
 bytes = "1.11.0"
 chrono = { version = "0.4.44", features = ["serde"] }
+derive_more = { version = "2.1.1", features = ["from", "into"]}
 daemon = { path = "../daemon" }
 futures = "0.3.32"
 iced = { version = "0.14.0", features = ["advanced", "image", "tokio"] }
 iced_futures = { version = "0.14.0" }
 image = "0.25.10"
+itoa = "1.0.18"
 screen_size = "0.1.0"
 serde = { version = "1.0.228", features = ["rc"] }
 serde_json = "1.0.149"
 strum = { version = "0.28.0", features = ["derive"] }
+thiserror = "2.0.21"
 tokio = { version = "1.52.1" }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+utils = { path = "../utils" }
+xxhash-rust = { version = "0.8.19", features = ["xxh3"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
+parselnk = "0.1.1"
 windows-icons = "0.4.0"
 win32-version-info = "0.1.0"
 windows = { 
@@ -38,3 +46,4 @@ windows = {
         "Win32_UI_WindowsAndMessaging"
     ] 
 }
+windows-result = "0.100.0"

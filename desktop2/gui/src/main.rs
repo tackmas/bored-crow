@@ -8,7 +8,7 @@ mod utils;
 use std::io::{ErrorKind, Result as IoResult};
 use std::sync::{Mutex, mpsc as sync_mpsc};
 
-use daemon::{Disk, SaveSender};
+use daemon::saved::{Disk, SaveSender};
 
 use iced::{self, Element, Executor, Length, Size, Task};
 use iced::widget::{
@@ -24,6 +24,7 @@ use iced_futures::{MaybeSend};
 use serde::{Deserialize, Serialize};
 
 use tokio::runtime::{Builder, Runtime as TokioRuntime};
+use tokio::time::{Duration};
 
 use self::action::{Action, handle_modal_action, Save};
 use self::block::{Block, SavedBlock};
@@ -33,10 +34,13 @@ use self::utils::{SCREEN_SIZE};
 
 fn main() {
     tracing_subscriber::fmt::fmt()
+        .with_file(true)
+        .with_line_number(true)
         .with_env_filter("desktop=debug,gui=debug")
         .init();
 
     iced::application(Gui::load, Gui::update, Gui::view)
+        .executor::<Runtime>()
         .run()
         .unwrap();
 }
@@ -48,10 +52,11 @@ impl Executor for Runtime {
     where
         Self: Sized
     {
-        Builder::new_current_thread()
+        Builder::new_multi_thread()
             .enable_time()
             .enable_io()
-            .max_blocking_threads(1)
+            .max_blocking_threads(5)
+            .thread_keep_alive(Duration::from_millis(500))
             .build()
             .map(Self)
     }
@@ -60,6 +65,10 @@ impl Executor for Runtime {
     }
     fn block_on<T>(&self, future: impl Future<Output = T>) -> T {
         self.0.block_on(future)
+    }
+    fn enter<R>(&self, f: impl FnOnce() -> R) -> R {
+        let _guard = self.0.enter();
+        f()
     }
 }
 
@@ -160,12 +169,15 @@ struct Gui {
 impl Gui {
     fn load() -> (Self, Task<Message>) {
         let runtime = Builder::new_current_thread()
+            .enable_io()
             .build()
             .expect("ff15");
 
-        runtime.block_on(async {
+        let a = runtime.block_on(async {
             match SavedGui::load().await {
-                Ok(saved) => Self::from_saved(saved).await,
+                Ok(saved) => {
+                    Self::from_saved(saved).await
+                },
                 Err(err) => {
                     match err.kind() {
                         ErrorKind::UnexpectedEof => Self::new_with(),
@@ -177,7 +189,11 @@ impl Gui {
                 }
             }
 
-        })
+        });
+
+        println!("yo");
+
+        a
     }
 
     fn new_with() -> (Self, Task<Message>) {
@@ -328,7 +344,7 @@ struct SavedGui {
 }
 
 impl Disk for SavedGui {
-    const FILE_NAME: &str = "gui";
+    const RELATIVE_PATH: &str = "gui.json";
 }
 
 /*

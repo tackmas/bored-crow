@@ -9,16 +9,16 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use chrono::{
     self, 
     Datelike, 
-    FixedOffset, 
+    FixedOffset as ChronoFixedOffset, 
     Local, 
     NaiveTime, 
     TimeDelta, 
     Timelike, 
     Weekday, 
-    WeekdaySet,
+    WeekdaySet as ChronoWeekdaySet,
 };
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use tokio::sync::oneshot;
 use tokio::task;
@@ -77,7 +77,6 @@ impl Default for TimeRange {
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct WeekSchedule<T: WeekScheduleT> {
     pub inner: T,
-    #[serde(with = "fixed_offset_serde")]
     pub local_minus_utc: FixedOffset
 }
 
@@ -192,13 +191,14 @@ fn get_common_info<T>(week_schedule: &WeekSchedule<T>) -> (NaiveTime, TimeDelta,
 where 
     T: WeekScheduleT
 {
-    let now = Local::now().with_timezone(&week_schedule.local_minus_utc);
+    let now = Local::now().with_timezone(&week_schedule.local_minus_utc.0);
     let now_time = now.time();
     let now_weekday = now.weekday();
     let week_schedule = &week_schedule.inner;
 
     let start_weekday = week_schedule
         .enabled_weekdays()
+        .0
         .iter(now_weekday)
         .next()
         .expect("Should always be a weekday in the set");
@@ -246,7 +246,7 @@ fn until_midnight(now_time: NaiveTime) -> Duration {
     remaining_secs.to_std().unwrap()
 }
 
-pub(super) trait WeekScheduleT:
+pub trait WeekScheduleT:
     Clone
     + Debug
     + Send
@@ -257,55 +257,41 @@ pub(super) trait WeekScheduleT:
     fn time_range_on_weekday(&self, weekday: Weekday) -> Option<&TimeRange>;
 }
 
-mod fixed_offset_serde {
-    use serde::{Deserializer, Deserialize, Serializer, Serialize};
+#[derive(Debug, Clone, Copy)]
+pub struct FixedOffset(pub ChronoFixedOffset);
 
-    use super::FixedOffset;
-
-    pub fn deserialize<'de, D>(deserializer: D) -> Result<FixedOffset, D::Error>
-    where 
+impl<'de> Deserialize<'de> for FixedOffset {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
         D: Deserializer<'de>
     {
         let offset_i32 = i32::deserialize(deserializer)?;
-        let fixed_offset = FixedOffset::east_opt(offset_i32).unwrap();
+        let fixed_offset = ChronoFixedOffset::east_opt(offset_i32).unwrap();
 
-        Ok(fixed_offset)
+        Ok(Self(fixed_offset))
     }
+}
 
-    pub fn serialize<S>(fixed_offset: &FixedOffset, serializer: S) -> Result<S::Ok, S::Error>
-    where 
-        S: Serializer 
+impl Serialize for FixedOffset {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer
     {
-        let offset_i32 = fixed_offset.local_minus_utc();
+        let offset_i32 = self.0.local_minus_utc();
         offset_i32.serialize(serializer)
     }
 }
 
+#[derive(Debug, Default, Clone, Copy)]
+pub struct WeekdaySet(pub ChronoWeekdaySet);
 
-pub mod weekday_set_serde {
-    use chrono::{Weekday, WeekdaySet};
-
-    use serde::{Deserialize, Deserializer, Serializer, Serialize};
-
-    pub fn serialize<S>(set: &WeekdaySet, serializer: S) -> Result<S::Ok, S::Error>
+impl<'de> Deserialize<'de> for WeekdaySet {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
     where
-        S: Serializer,
-    {
-        let mut set_u8 = 0u8;
-
-        for weekday in set.iter(Weekday::Mon) {
-            set_u8 |= set_u8_with_weekday(weekday);
-        }
-
-        set_u8.serialize(serializer)
-    }
-
-    pub fn deserialize<'de, D>(deserializer: D) -> Result<WeekdaySet, D::Error>
-    where
-        D: Deserializer<'de>,
+        D: Deserializer<'de>
     {
         let set_u8 = u8::deserialize(deserializer)?;
-        let mut set = WeekdaySet::ALL;
+        let mut set = ChronoWeekdaySet::ALL;
 
         for weekday in set.iter(Weekday::Mon) {
             if set_u8 & set_u8_with_weekday(weekday) == 0 {
@@ -313,14 +299,30 @@ pub mod weekday_set_serde {
             }
         }
 
-        Ok(set)
+        Ok(Self(set))       
     }
-
-    fn set_u8_with_weekday(weekday: Weekday) -> u8 {
-        1u8 << weekday as u8
-    }
-
 }
+
+impl Serialize for WeekdaySet {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer
+    {
+        let mut set_u8 = 0u8;
+
+        for weekday in self.0.iter(Weekday::Mon) {
+            set_u8 |= set_u8_with_weekday(weekday);
+        }
+
+        set_u8.serialize(serializer)
+    }       
+    
+}
+
+fn set_u8_with_weekday(weekday: Weekday) -> u8 {
+    1u8 << weekday as u8
+}
+
 
 #[cfg(test)]
 mod tests {

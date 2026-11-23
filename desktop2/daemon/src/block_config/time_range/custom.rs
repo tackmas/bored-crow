@@ -1,11 +1,11 @@
 
 use std::ops::{Index, IndexMut};
 
-use chrono::{Weekday, WeekdaySet};
+use chrono::{Weekday};
 
 use serde::{Deserialize, Serialize};
 
-use super::{TimeRange, WeekScheduleT};
+use super::{TimeRange, WeekdaySet, WeekScheduleT};
 /* 
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -134,7 +134,6 @@ impl Default for CustomWeekday {
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 pub struct CustomWeek {
     time_ranges_on_week: TimeRangesOnWeek,
-    #[serde(with = "super::weekday_set_serde")]
     enabled_weekdays: WeekdaySet,
 }
 
@@ -146,23 +145,23 @@ impl CustomWeek {
         }
     }
     pub fn time_range_on_weekday(&self, weekday: Weekday) -> Option<&TimeRange> {
-        self.enabled_weekdays
+        self.enabled_weekdays.0
             .contains(weekday)
             .then_some(&self.time_ranges_on_week[weekday])
     }
     pub fn time_range_on_weekday_mut(&mut self, weekday: Weekday) -> Option<&mut TimeRange> {
-        self.enabled_weekdays
+        self.enabled_weekdays.0
             .contains(weekday)
             .then_some(&mut self.time_ranges_on_week[weekday])
     }
     pub fn enable_weekday(&mut self, weekday: Weekday) {
-        self.enabled_weekdays.insert(weekday);
+        self.enabled_weekdays.0.insert(weekday);
     }
     pub fn disable_weekday(&mut self, weekday: Weekday) {
-        self.enabled_weekdays.remove(weekday);
+        self.enabled_weekdays.0.remove(weekday);
     }
     pub fn weekday_is_enabled(&self, weekday: Weekday) -> bool {
-        self.enabled_weekdays.contains(weekday)
+        self.enabled_weekdays.0.contains(weekday)
     }
 }
 

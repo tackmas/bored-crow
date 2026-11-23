@@ -23,9 +23,8 @@ use time_range::GUITimeRange;
 use timer::GUITimer;
 
 use daemon::unwrap_variant;
-use daemon::{
-    BlockRuleKind, Group, 
-    LockWhenBlocked, Timer
+use daemon::block_config::{
+    BlockRuleKind, LockWhenBlocked, Timer,
 };
 use crate::{action, modal};
 use crate::utils::{

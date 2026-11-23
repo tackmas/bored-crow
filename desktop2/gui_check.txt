@@ -1,0 +1,1068 @@
+warning: unused imports: `DataStruct`, `Field`, and `Fields`
+ --> derive\src\lib.rs:3:17
+  |
+3 | use syn::{Data, DataStruct, DeriveInput, Error, Field, Fields, parse_macro_i...
+  |                 ^^^^^^^^^^                      ^^^^^  ^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `derive` (lib) generated 1 warning (run `cargo fix --lib -p derive` to apply 1 suggestion)
+warning: unused imports: `PathBuf` and `Path`
+ --> daemon\src\block_config\timer.rs:1:17
+  |
+1 | use std::path::{PathBuf, Path};
+  |                 ^^^^^^^  ^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `std::sync::Arc`
+ --> daemon\src\block_config\timer.rs:2:5
+  |
+2 | use std::sync::Arc;
+  |     ^^^^^^^^^^^^^^
+
+warning: unused import: `tokio::sync::oneshot`
+ --> daemon\src\block_config\timer.rs:9:5
+  |
+9 | use tokio::sync::oneshot;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `tokio::task`
+  --> daemon\src\block_config\timer.rs:10:5
+   |
+10 | use tokio::task;
+   |     ^^^^^^^^^^^
+
+warning: unused import: `std::path::PathBuf`
+ --> daemon\src\block_config\time_range\mod.rs:4:5
+  |
+4 | use std::path::PathBuf;
+  |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::sync::Arc`
+ --> daemon\src\block_config\time_range\mod.rs:6:5
+  |
+6 | use std::sync::Arc;
+  |     ^^^^^^^^^^^^^^
+
+warning: unused import: `tokio::sync::oneshot`
+  --> daemon\src\block_config\time_range\mod.rs:23:5
+   |
+23 | use tokio::sync::oneshot;
+   |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `tokio::task`
+  --> daemon\src\block_config\time_range\mod.rs:24:5
+   |
+24 | use tokio::task;
+   |     ^^^^^^^^^^^
+
+warning: unused import: `LockConfig`
+  --> daemon\src\block_config\time_range\mod.rs:32:13
+   |
+32 | use super::{LockConfig, LockWhenBlocked};
+   |             ^^^^^^^^^^
+
+warning: unused import: `std::path::Path`
+ --> daemon\src\block_config\mod.rs:5:5
+  |
+5 | use std::path::Path;
+  |     ^^^^^^^^^^^^^^^
+
+warning: unused import: `Arc`
+ --> daemon\src\block_config\mod.rs:7:17
+  |
+7 | use std::sync::{Arc};
+  |                 ^^^
+
+warning: unused imports: `JoinHandle` and `self`
+  --> daemon\src\block_config\mod.rs:15:19
+   |
+15 | use tokio::task::{self, JoinHandle};
+   |                   ^^^^  ^^^^^^^^^^
+
+warning: unused import: `Path`
+ --> daemon\src\browser\windows.rs:4:17
+  |
+4 | use std::path::{Path, PathBuf};
+  |                 ^^^^
+
+warning: unused import: `std::collections::HashMap`
+ --> daemon\src\enum_visible_windows\windows.rs:1:5
+  |
+1 | use std::collections::HashMap;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `Path`
+ --> daemon\src\enum_visible_windows\windows.rs:5:17
+  |
+5 | use std::path::{Path, PathBuf};
+  |                 ^^^^
+
+warning: unused import: `std::sync::Arc`
+ --> daemon\src\enum_visible_windows\windows.rs:7:5
+  |
+7 | use std::sync::Arc;
+  |     ^^^^^^^^^^^^^^
+
+warning: unused imports: `debug`, `error`, `instrument`, `trace`, and `warn`
+ --> daemon\src\enum_visible_windows\windows.rs:9:15
+  |
+9 | use tracing::{debug, error, instrument, trace, warn};
+  |               ^^^^^  ^^^^^  ^^^^^^^^^^  ^^^^^  ^^^^
+
+warning: unused import: `AtomicUsize`
+ --> daemon\src\group\id.rs:1:25
+  |
+1 | use std::sync::atomic::{AtomicUsize};
+  |                         ^^^^^^^^^^^
+
+warning: unused import: `std::any::TypeId`
+ --> daemon\src\group\mod.rs:4:5
+  |
+4 | use std::any::TypeId;
+  |     ^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::borrow::Cow`
+ --> daemon\src\group\mod.rs:5:5
+  |
+5 | use std::borrow::Cow;
+  |     ^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::marker::PhantomData`
+ --> daemon\src\group\mod.rs:6:5
+  |
+6 | use std::marker::PhantomData;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `PathBuf` and `Path`
+ --> daemon\src\group\mod.rs:7:17
+  |
+7 | use std::path::{Path, PathBuf};
+  |                 ^^^^  ^^^^^^^
+
+warning: unused import: `Mutex`
+ --> daemon\src\group\mod.rs:8:22
+  |
+8 | use std::sync::{Arc, Mutex};
+  |                      ^^^^^
+
+warning: unused import: `SelectAll`
+  --> daemon\src\group\mod.rs:11:23
+   |
+11 | use futures::future::{SelectAll, select_all};
+   |                       ^^^^^^^^^
+
+warning: unused import: `Deserializer`
+  --> daemon\src\group\mod.rs:13:26
+   |
+13 | use serde::{Deserialize, Deserializer, Serialize};
+   |                          ^^^^^^^^^^^^
+
+warning: unused import: `serde::de::DeserializeOwned`
+  --> daemon\src\group\mod.rs:14:5
+   |
+14 | use serde::de::DeserializeOwned;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `Pin` and `pin`
+ --> daemon\src\ipc\ipc_conn.rs:3:16
+  |
+3 | use std::pin::{Pin, pin};
+  |                ^^^  ^^^
+
+warning: unused import: `futures::Stream`
+ --> daemon\src\ipc\ipc_conn.rs:5:5
+  |
+5 | use futures::Stream;
+  |     ^^^^^^^^^^^^^^^
+
+warning: unused import: `std::future::Future`
+ --> daemon\src\ipc\mod.rs:5:5
+  |
+5 | use std::future::Future;
+  |     ^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `Pin` and `pin`
+ --> daemon\src\ipc\mod.rs:6:16
+  |
+6 | use std::pin::{Pin, pin};
+  |                ^^^  ^^^
+
+warning: unused imports: `Context` and `Poll`
+ --> daemon\src\ipc\mod.rs:7:17
+  |
+7 | use std::task::{Context, Poll};
+  |                 ^^^^^^^  ^^^^
+
+warning: unused imports: `Stream` and `unfold`
+ --> daemon\src\ipc\mod.rs:9:23
+  |
+9 | use futures::stream::{Stream, unfold};
+  |                       ^^^^^^  ^^^^^^
+
+warning: unused import: `GroupConfig`
+  --> daemon\src\ipc\mod.rs:18:27
+   |
+18 | use crate::group::{Group, GroupConfig, GroupId};
+   |                           ^^^^^^^^^^^
+
+warning: unused import: `Lines`
+  --> daemon\src\ipc\mod.rs:20:31
+   |
+20 | use self::ipc_conn::{IPCConn, Lines, SendType};
+   |                               ^^^^^
+
+warning: unused import: `PathBuf`
+ --> daemon\src\killer\extension_conn.rs:1:17
+  |
+1 | use std::path::{PathBuf};
+  |                 ^^^^^^^
+
+warning: unused import: `std::ffi::OsString`
+ --> daemon\src\killer\run.rs:5:5
+  |
+5 | use std::ffi::OsString;
+  |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `debug`, `info_span`, and `trace`
+  --> daemon\src\killer\run.rs:20:15
+   |
+20 | ...::{debug, error, info, info_span, Instrument, instrument, Span, trace, w...
+   |       ^^^^^               ^^^^^^^^^                                ^^^^^
+
+warning: unused import: `tracing_subscriber::EnvFilter`
+  --> daemon\src\killer\run.rs:21:5
+   |
+21 | use tracing_subscriber::EnvFilter;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `WindowHandle`
+  --> daemon\src\killer\run.rs:24:41
+   |
+24 | use crate::enum_visible_windows::{self, WindowHandle};
+   |                                         ^^^^^^^^^^^^
+
+warning: unused import: `Error as IoError`
+ --> daemon\src\service\state.rs:4:15
+  |
+4 | use std::io::{Error as IoError, ErrorKind, Result as IoResult};
+  |               ^^^^^^^^^^^^^^^^
+
+warning: unused import: `Cow`
+ --> daemon\src\service\state.rs:5:19
+  |
+5 | use std::borrow::{Cow};
+  |                   ^^^
+
+warning: unused imports: `Pin` and `pin`
+ --> daemon\src\service\state.rs:7:16
+  |
+7 | use std::pin::{Pin, pin};
+  |                ^^^  ^^^
+
+warning: unused import: `std::sync::Arc`
+ --> daemon\src\service\state.rs:8:5
+  |
+8 | use std::sync::Arc;
+  |     ^^^^^^^^^^^^^^
+
+warning: unused import: `interprocess::local_socket::tokio::Listener`
+  --> daemon\src\service\state.rs:14:5
+   |
+14 | use interprocess::local_socket::tokio::Listener;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `tokio::io::AsyncReadExt`
+  --> daemon\src\service\state.rs:20:5
+   |
+20 | use tokio::io::AsyncReadExt;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `windows::Win32::Foundation::WIN32_ERROR`
+  --> daemon\src\service\state.rs:25:5
+   |
+25 | use windows::Win32::Foundation::WIN32_ERROR;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `REG_NOTIFY_CHANGE_LAST_SET` and `RegNotifyChangeKeyValue`
+  --> daemon\src\service\state.rs:27:31
+   |
+27 | ...ACHINE, RegNotifyChangeKeyValue, REG_NOTIFY_CHANGE_LAST_SET, RegOpen...
+   |            ^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `APP_NAME`
+  --> daemon\src\service\state.rs:32:13
+   |
+32 | use crate::{APP_NAME};
+   |             ^^^^^^^^
+
+warning: unused import: `write`
+ --> daemon\src\saved\mod.rs:4:61
+  |
+4 | use std::fs::{create_dir_all, File, read_to_string, rename, write};
+  |                                                             ^^^^^
+
+warning: unused import: `PhantomData`
+ --> daemon\src\saved\mod.rs:5:19
+  |
+5 | use std::marker::{PhantomData};
+  |                   ^^^^^^^^^^^
+
+warning: unused imports: `LazyLock` and `Mutex`
+ --> daemon\src\saved\mod.rs:7:17
+  |
+7 | use std::sync::{LazyLock, Mutex, mpsc as sync_mpsc};
+  |                 ^^^^^^^^  ^^^^^
+
+warning: unused import: `async_trait::async_trait`
+  --> daemon\src\saved\mod.rs:11:5
+   |
+11 | use async_trait::async_trait;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `Deserialize`
+  --> daemon\src\saved\mod.rs:13:13
+   |
+13 | use serde::{Deserialize, Serialize};
+   |             ^^^^^^^^^^^
+
+warning: unused import: `Value`
+  --> daemon\src\saved\mod.rs:15:18
+   |
+15 | use serde_json::{Value};
+   |                  ^^^^^
+
+warning: unused macro definition: `unwrap_or_reply`
+  --> daemon\src\saved\mod.rs:22:14
+   |
+22 | macro_rules! unwrap_or_reply {
+   |              ^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_macros)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `SinkExt`
+  --> daemon\src\killer\run.rs:11:15
+   |
+11 | use futures::{SinkExt, StreamExt};
+   |               ^^^^^^^
+
+warning: unused variable: `event`
+   --> daemon\src\service\state.rs:327:13
+    |
+327 |         let event = event_res.unwrap_or_else(|error| panic!("{:?}", My...
+    |             ^^^^^ help: if this is intentional, prefix it with an underscore: `_event`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: trait `WeekScheduleT` is more private than the item `WeekSchedule`
+   --> daemon\src\block_config\time_range\mod.rs:78:1
+    |
+ 78 | pub struct WeekSchedule<T: WeekScheduleT> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ struct `WeekSchedule` is reachable at visibility `pub`
+    |
+note: but trait `WeekScheduleT` is only usable at visibility `pub(in crate::block_config)`
+   --> daemon\src\block_config\time_range\mod.rs:249:1
+    |
+249 | / pub(super) trait WeekScheduleT:
+250 | |     Clone
+251 | |     + Debug
+252 | |     + Send
+253 | |     + Sync
+254 | |     + 'static
+    | |_____________^
+    = note: `#[warn(private_bounds)]` on by default
+
+warning: trait `WeekScheduleT` is more private than the item `WeekSchedule<T>`
+   --> daemon\src\block_config\time_range\mod.rs:84:1
+    |
+ 84 | / impl<T> WeekSchedule<T> 
+ 85 | | where 
+ 86 | |     T: WeekScheduleT
+    | |____________________^ implementation `WeekSchedule<T>` is reachable at visibility `pub`
+    |
+note: but trait `WeekScheduleT` is only usable at visibility `pub(in crate::block_config)`
+   --> daemon\src\block_config\time_range\mod.rs:249:1
+    |
+249 | / pub(super) trait WeekScheduleT:
+250 | |     Clone
+251 | |     + Debug
+252 | |     + Send
+253 | |     + Sync
+254 | |     + 'static
+    | |_____________^
+
+warning: function `get_browser_exe` is never used
+   --> daemon\src\browser\windows.rs:128:8
+    |
+128 | pub fn get_browser_exe(browser: &str) -> IoResult<PathBuf> {
+    |        ^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `lines` is never used
+  --> daemon\src\ipc\ipc_conn.rs:56:25
+   |
+19 | impl IPCConn {
+   | ------------ method in this implementation
+...
+56 |     pub(super) async fn lines(self) -> Lines {
+   |                         ^^^^^
+
+warning: struct `Lines` is never constructed
+  --> daemon\src\ipc\ipc_conn.rs:61:19
+   |
+61 | pub(super) struct Lines(TokioLines<TokioBufReader<Conn>>);
+   |                   ^^^^^
+
+warning: method `next_line` is never used
+  --> daemon\src\ipc\ipc_conn.rs:64:25
+   |
+63 | impl Lines {
+   | ---------- method in this implementation
+64 |     pub(super) async fn next_line(&mut self) -> IoResult<Option<String>> {
+   |                         ^^^^^^^^^
+
+warning: variant `Uninstall` is never constructed
+  --> daemon\src\service\mod.rs:31:5
+   |
+29 | enum Shutdown {
+   |      -------- variant in this enum
+30 |     Restart,
+31 |     Uninstall
+   |     ^^^^^^^^^
+
+warning: fields `unblocked_groups` and `uninstall_tx` are never read
+  --> daemon\src\service\state.rs:45:5
+   |
+43 | pub(super) struct State {
+   |                   ----- fields in this struct
+44 |     group_unblockers: AllGroupUnblockers,
+45 |     unblocked_groups: Vec<Group>,
+   |     ^^^^^^^^^^^^^^^^
+46 |     uninstall_tx: mpsc::Sender<Shutdown>,
+   |     ^^^^^^^^^^^^
+
+warning: enum `Action` is never used
+   --> daemon\src\service\state.rs:204:6
+    |
+204 | enum Action {
+    |      ^^^^^^
+
+warning: function `can_uninstall` is never used
+   --> daemon\src\service\state.rs:219:8
+    |
+219 | pub fn can_uninstall() -> bool {
+    |        ^^^^^^^^^^^^^
+
+warning: function `service_deletion_event_listener` is never used
+   --> daemon\src\service\state.rs:316:10
+    |
+316 | async fn service_deletion_event_listener() -> Result<(), MyError> {
+    |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `hklm_open_reg_key` is never used
+   --> daemon\src\service\state.rs:380:4
+    |
+380 | fn hklm_open_reg_key(reg_key_path: &'static str) -> Result<HKEY, Error> {
+    |    ^^^^^^^^^^^^^^^^^
+
+warning: function `wnd_proc` is never used
+   --> daemon\src\service\state.rs:417:27
+    |
+417 | unsafe extern "system" fn wnd_proc(
+    |                           ^^^^^^^^
+
+warning: function `run_time_change_watcher` is never used
+   --> daemon\src\service\state.rs:430:8
+    |
+430 | pub fn run_time_change_watcher() {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: enum `MyError` is never used
+   --> daemon\src\service\state.rs:478:10
+    |
+478 | pub enum MyError {
+    |          ^^^^^^^
+
+warning: function `load` is never used
+   --> daemon\src\saved\mod.rs:118:4
+    |
+118 | fn load<T>(file_name: &Path) -> Result<T, IOError> 
+    |    ^^^^
+
+warning: function `async_load` is never used
+   --> daemon\src\saved\mod.rs:133:10
+    |
+133 | async fn async_load<'a, T>(file_name: &Path) -> Result<T, IOError> 
+    |          ^^^^^^^^^^
+
+warning: function `async_save` is never used
+   --> daemon\src\saved\mod.rs:148:10
+    |
+148 | async fn async_save<'a, T>(file_name: &Path, to_save: &T) 
+    |          ^^^^^^^^^^
+
+warning: use of `async fn` in public traits is discouraged as auto trait bounds cannot be specified
+  --> daemon\src\saved\mod.rs:40:5
+   |
+40 |     async fn save(&self) -> Result<(), IOError> {
+   |     ^^^^^
+   |
+   = note: you can suppress this lint if you plan to use the trait only in your own code, or do not care about auto traits like `Send` on the `Future`
+   = note: `#[warn(async_fn_in_trait)]` on by default
+help: you can alternatively desugar to a normal `fn` that returns `impl Future` and add any desired bounds such as `Send`, but these cannot be relaxed without a breaking API change
+   |
+40 ~     fn save(&self) -> impl std::future::Future<Output = Result<(), IOError>> + Send {async {
+41 |         let file_path = async_file_path(Self::FILE_NAME.as_ref()).await;
+...
+44 |         tokio_fs::write(file_path, json).await
+45 ~     } }
+   |
+
+warning: use of `async fn` in public traits is discouraged as auto trait bounds cannot be specified
+  --> daemon\src\saved\mod.rs:47:5
+   |
+47 |     async fn load() -> Result<Self, IOError> {
+   |     ^^^^^
+   |
+   = note: you can suppress this lint if you plan to use the trait only in your own code, or do not care about auto traits like `Send` on the `Future`
+help: you can alternatively desugar to a normal `fn` that returns `impl Future` and add any desired bounds such as `Send`, but these cannot be relaxed without a breaking API change
+   |
+47 ~     fn load() -> impl std::future::Future<Output = Result<Self, IOError>> + Send {async {
+48 |         let file_path = async_file_path(Self::FILE_NAME.as_ref()).await;
+...
+52 |             .map_err(IOError::from)
+53 ~     } }
+   |
+
+warning: `daemon` (lib) generated 77 warnings (run `cargo fix --lib -p daemon` to apply 55 suggestions)
+    Checking gui v0.1.0 (C:\Users\GTSA - Infinity\Developer\Projects\Bored Crow\desktop2\gui)
+error[E0432]: unresolved imports `daemon::LockConfig`, `daemon::MoreLockConfig`, `daemon::Timer`
+  --> gui\src\block\guigroup\block_config\lock_config.rs:20:14
+   |
+20 | use daemon::{LockConfig as CoreLockConfig, MoreLockConfig, Timer};
+   |              ----------^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^  ^^^^^ no `Timer` in the root
+   |              |                             |
+   |              |                             no `MoreLockConfig` in the root
+   |              no `LockConfig` in the root
+   |
+   = help: consider importing one of these items instead:
+           crate::block::guigroup::block_config::LockConfig
+           crate::block::guigroup::block_config::Message::LockConfig
+           crate::block::guigroup::block_config::Screen::LockConfig
+   = help: consider importing one of these variants instead:
+           crate::block::guigroup::block_config::Message::Timer
+           crate::block::guigroup::block_config::Tab::Timer
+           crate::block::guigroup::block_config::lock_config::Message::Timer
+
+error[E0432]: unresolved imports `daemon::BlockRuleKind`, `daemon::CustomWeek`, `daemon::LockConfig`, `daemon::TimeRange`, `daemon::TimeRangesOnWeek`, `daemon::UniformWeekdays`, `daemon::WeekSchedule`
+  --> gui\src\block\guigroup\block_config\time_range.rs:24:5
+   |
+24 |     BlockRuleKind, CustomWeek, LockConfig, TimeRange, 
+   |     ^^^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^^^ no `TimeRange` in the root
+   |     |              |           |
+   |     |              |           no `LockConfig` in the root
+   |     |              no `CustomWeek` in the root
+   |     no `BlockRuleKind` in the root
+25 |     TimeRangesOnWeek, UniformWeekdays, WeekSchedule
+   |     ^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^  ^^^^^^^^^^^^ no `WeekSchedule` in the root
+   |     |                 |
+   |     |                 no `UniformWeekdays` in the root
+   |     no `TimeRangesOnWeek` in the root
+   |
+   = help: consider importing one of these items instead:
+           crate::block::guigroup::block_config::LockConfig
+           crate::block::guigroup::block_config::Message::LockConfig
+           crate::block::guigroup::block_config::Screen::LockConfig
+   = help: consider importing one of these variants instead:
+           crate::block::guigroup::block_config::Message::TimeRange
+           crate::block::guigroup::block_config::Tab::TimeRange
+
+error[E0432]: unresolved imports `daemon::BlockRuleKind`, `daemon::Group`, `daemon::LockWhenBlocked`, `daemon::Timer`
+  --> gui\src\block\guigroup\block_config\mod.rs:27:5
+   |
+27 |     BlockRuleKind, Group, 
+   |     ^^^^^^^^^^^^^  ^^^^^ no `Group` in the root
+   |     |
+   |     no `BlockRuleKind` in the root
+28 |     LockWhenBlocked, Timer
+   |     ^^^^^^^^^^^^^^^  ^^^^^ no `Timer` in the root
+   |     |
+   |     no `LockWhenBlocked` in the root
+   |
+   = help: consider importing this enum instead:
+           crate::block::guigroup::Group
+   = help: consider importing one of these variants instead:
+           crate::block::guigroup::block_config::Message::Timer
+           crate::block::guigroup::block_config::Tab::Timer
+           crate::block::guigroup::block_config::lock_config::Message::Timer
+help: a similar name exists in the module
+   |
+27 -     BlockRuleKind, Group, 
+27 +     BlockRuleKind, group, 
+   |
+
+error[E0432]: unresolved import `daemon::exe_path_buf_from_hwnd`
+  --> gui\src\block\group_editor\apps_tab\windows.rs:17:36
+   |
+17 | use daemon::{enum_visible_windows, exe_path_buf_from_hwnd};
+   |                                    ^^^^^^^^^^^^^^^^^^^^^^ no `exe_path_buf_from_hwnd` in the root
+
+error[E0433]: cannot find `weekday_set_serde` in `daemon`
+   --> gui\src\block\guigroup\block_config\time_range.rs:562:20
+    |
+562 |     #[serde(with = "daemon::weekday_set_serde")]
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^ could not find `weekday_set_serde` in `daemon`
+
+error[E0433]: cannot find `weekday_set_serde` in `daemon`
+   --> gui\src\block\guigroup\block_config\time_range.rs:601:20
+    |
+601 |     #[serde(with = "daemon::weekday_set_serde")]
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^ could not find `weekday_set_serde` in `daemon`
+
+warning: unused import: `iced::Color`
+ --> gui\src\block\guigroup\block_config\lock_config.rs:1:5
+  |
+1 | use iced::Color;
+  |     ^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused imports: `Border` and `Radius`
+ --> gui\src\block\guigroup\block_config\lock_config.rs:5:20
+  |
+5 | use iced::border::{Border, Radius};
+  |                    ^^^^^^  ^^^^^^
+
+warning: unused imports: `Font` and `Weight`
+ --> gui\src\block\guigroup\block_config\lock_config.rs:6:18
+  |
+6 | use iced::font::{Font, Weight};
+  |                  ^^^^  ^^^^^^
+
+warning: unused import: `radio`
+  --> gui\src\block\guigroup\block_config\lock_config.rs:12:5
+   |
+12 |     radio,
+   |     ^^^^^
+
+warning: unused imports: `IndexMut` and `Index`
+ --> gui\src\block\guigroup\block_config\time_range.rs:2:16
+  |
+2 | use std::ops::{Index, IndexMut};
+  |                ^^^^^  ^^^^^^^^
+
+warning: unused imports: `Background` and `Color`
+ --> gui\src\block\guigroup\block_config\time_range.rs:6:12
+  |
+6 | use iced::{Background, Color, Element, Length, Padding};
+  |            ^^^^^^^^^^  ^^^^^
+
+warning: unused import: `iced::advanced::Widget`
+ --> gui\src\block\guigroup\block_config\time_range.rs:7:5
+  |
+7 | use iced::advanced::Widget;
+  |     ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `Container`, `Stack`, `Text`, `opaque`, `stack`, `text_input`, and `text`
+  --> gui\src\block\guigroup\block_config\time_range.rs:12:5
+   |
+12 |     Container, container,
+   |     ^^^^^^^^^
+13 |     opaque,
+   |     ^^^^^^
+...
+17 |     Stack, stack,
+   |     ^^^^^  ^^^^^
+18 |     Text, text,
+   |     ^^^^  ^^^^
+19 |     text_input,
+   |     ^^^^^^^^^^
+
+warning: unused imports: `DARK_BEIGE` and `RedBackground`
+  --> gui\src\block\guigroup\block_config\time_range.rs:32:31
+   |
+32 | use crate::utils::{bold_text, DARK_BEIGE, LENGTH_UNIT, Pad, RedBackground, semi_bold_text};
+   |                               ^^^^^^^^^^                    ^^^^^^^^^^^^^
+
+warning: unused import: `horizontal_seperator2`
+  --> gui\src\block\guigroup\block_config\time_range.rs:33:42
+   |
+33 | use crate::modal::{horizontal_seperator, horizontal_seperator2, radio_with_border, title};
+   |                                          ^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `Length`
+ --> gui\src\block\guigroup\block_config\timer.rs:4:20
+  |
+4 |     self, Element, Length,
+  |                    ^^^^^^
+
+warning: unused imports: `fmt`, `mem`, and `sync::Arc`
+ --> gui\src\block\guigroup\block_config\mod.rs:5:11
+  |
+5 | use std::{fmt, mem, sync::Arc};
+  |           ^^^  ^^^  ^^^^^^^^^
+
+warning: unused import: `iced::alignment::Horizontal::*`
+  --> gui\src\block\guigroup\block_config\mod.rs:10:5
+   |
+10 | use iced::alignment::Horizontal::*;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `Button`, `Responsive`, `Scrollable`, `Stack`, `Text`, and `center`
+  --> gui\src\block\guigroup\block_config\mod.rs:12:5
+   |
+12 |     Button, button, 
+   |     ^^^^^^
+13 |     Column, Container, Responsive, 
+   |                        ^^^^^^^^^^
+14 |     Row, row, 
+15 |     Scrollable, Space, Stack, Text, text, center,
+   |     ^^^^^^^^^^         ^^^^^  ^^^^        ^^^^^^
+
+warning: unused import: `daemon::unwrap_variant`
+  --> gui\src\block\guigroup\block_config\mod.rs:25:5
+   |
+25 | use daemon::unwrap_variant;
+   |     ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `RedBackground` and `bold_text`
+  --> gui\src\block\guigroup\block_config\mod.rs:32:5
+   |
+32 |     bold_text, button_with_text, DARK_BEIGE, LENGTH_UNIT, Pad, RedBackground, semi_bold_text
+   |     ^^^^^^^^^                                                  ^^^^^^^^^^^^^
+
+warning: unused import: `std::sync::Arc`
+ --> gui\src\block\guigroup\mod.rs:5:5
+  |
+5 | use std::sync::Arc;
+  |     ^^^^^^^^^^^^^^
+
+warning: unused imports: `Column`, `Scrollable`, `Size`, and `Stack`
+  --> gui\src\block\guigroup\mod.rs:11:5
+   |
+11 |     Size, Task,
+   |     ^^^^
+...
+14 |         Button, Column, Container, Responsive, Row, Scrollable, Space, Stack, Text, container,
+   |                 ^^^^^^                              ^^^^^^^^^^         ^^^^^
+
+warning: unused import: `BlockRuleKind`
+  --> gui\src\block\guigroup\mod.rs:23:28
+   |
+23 | use daemon::block_config::{BlockRuleKind};
+   |                            ^^^^^^^^^^^^^
+
+warning: unused import: `GroupId`
+  --> gui\src\block\guigroup\mod.rs:24:56
+   |
+24 | use daemon::group::{Group as DaemonGroup, GroupConfig, GroupId};
+   |                                                        ^^^^^^^
+
+warning: unused import: `warn`
+  --> gui\src\block\guigroup\mod.rs:29:15
+   |
+29 | use tracing::{warn};
+   |               ^^^^
+
+warning: unused import: `Route`
+  --> gui\src\block\guigroup\mod.rs:31:13
+   |
+31 | use crate::{Route};
+   |             ^^^^^
+
+warning: unused import: `Save`
+  --> gui\src\block\guigroup\mod.rs:32:27
+   |
+32 | use crate::action::{self, Save};
+   |                           ^^^^
+
+warning: unused import: `button_with_text`
+  --> gui\src\block\guigroup\mod.rs:33:20
+   |
+33 | use crate::utils::{button_with_text, SCREEN_SIZE};
+   |                    ^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::io::Write`
+ --> gui\src\block\group_editor\apps_tab\windows.rs:6:5
+  |
+6 | use std::io::Write;
+  |     ^^^^^^^^^^^^^^
+
+warning: unused import: `OpenOptions`
+ --> gui\src\block\group_editor\apps_tab\windows.rs:9:31
+  |
+9 | use std::fs::{self, DirEntry, OpenOptions};
+  |                               ^^^^^^^^^^^
+
+warning: unused imports: `BOOL`, `Error as WinError`, and `PWSTR`
+  --> gui\src\block\group_editor\apps_tab\windows.rs:23:21
+   |
+23 | use windows::core::{BOOL, Error as WinError, HSTRING, Interface, PCWSTR, PWSTR, w, Result as WinResult};
+   |                     ^^^^  ^^^^^^^^^^^^^^^^^                              ^^^^^
+
+warning: unused imports: `CloseHandle` and `LPARAM`
+  --> gui\src\block\group_editor\apps_tab\windows.rs:24:34
+   |
+24 | use windows::Win32::Foundation::{CloseHandle, HWND, MAX_PATH, LPARAM};
+   |                                  ^^^^^^^^^^^                  ^^^^^^
+
+warning: unused import: `SLGP_SHORTPATH`
+  --> gui\src\block\group_editor\apps_tab\windows.rs:31:57
+   |
+31 | use windows::Win32::UI::Shell::{IShellLinkW, ShellLink, SLGP_SHORTPATH};
+   |                                                         ^^^^^^^^^^^^^^
+
+warning: unused import: `std::collections::HashSet`
+  --> gui\src\block\group_editor\apps_tab.rs:11:5
+   |
+11 | use std::collections::HashSet;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::ops::Range`
+  --> gui\src\block\group_editor\apps_tab.rs:13:5
+   |
+13 | use std::ops::Range;
+   |     ^^^^^^^^^^^^^^^
+
+warning: unused imports: `IsTabActive` and `Pad`
+  --> gui\src\block\group_editor\apps_tab.rs:25:20
+   |
+25 | use crate::utils::{IsTabActive, LENGTH_UNIT, Pad, tab_button};
+   |                    ^^^^^^^^^^^               ^^^
+
+warning: unused import: `scrollable`
+ --> gui\src\block\group_editor\websites_tab.rs:6:41
+  |
+6 | use iced::widget::{button, column, row, scrollable, Space, text, text_input};
+  |                                         ^^^^^^^^^^
+
+warning: unused import: `std::collections::HashSet`
+ --> gui\src\block\group_editor.rs:6:5
+  |
+6 | use std::collections::HashSet;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `Hash`
+ --> gui\src\block\group_editor.rs:7:17
+  |
+7 | use std::hash::{Hash, Hasher};
+  |                 ^^^^
+
+warning: unused import: `PathBuf`
+ --> gui\src\block\group_editor.rs:8:23
+  |
+8 | use std::path::{Path, PathBuf};
+  |                       ^^^^^^^
+
+warning: unused import: `bytes::Bytes`
+  --> gui\src\block\group_editor.rs:12:5
+   |
+12 | use bytes::Bytes;
+   |     ^^^^^^^^^^^^
+
+warning: unused imports: `Fragment` and `IntoFragment`
+  --> gui\src\block\group_editor.rs:16:28
+   |
+16 | use iced::advanced::text::{Fragment, IntoFragment};
+   |                            ^^^^^^^^  ^^^^^^^^^^^^
+
+warning: unused imports: `Checkbox`, `Column`, `Row`, `Scrollable`, and `center_x`
+  --> gui\src\block\group_editor.rs:21:17
+   |
+21 |         Button, Checkbox, Column, Row, Scrollable, Space, Text, text, TextInput, center_x, column,
+   |                 ^^^^^^^^  ^^^^^^  ^^^  ^^^^^^^^^^                                ^^^^^^^^
+
+warning: unused imports: `Handle` and `Image`
+  --> gui\src\block\group_editor.rs:25:27
+   |
+25 | use iced::widget::image::{Handle, Image};
+   |                           ^^^^^^  ^^^^^
+
+warning: unused import: `super::guigroup::GUIGroup`
+  --> gui\src\block\group_editor.rs:37:5
+   |
+37 | use super::guigroup::GUIGroup;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `Arc`, `Mutex`, and `OnceLock`
+ --> gui\src\block\mod.rs:5:17
+  |
+5 | use std::sync::{Arc, Mutex, OnceLock};
+  |                 ^^^  ^^^^^  ^^^^^^^^
+
+warning: unused import: `try_join`
+  --> gui\src\block\mod.rs:13:33
+   |
+13 | use futures::future::{join_all, try_join};
+   |                                 ^^^^^^^^
+
+warning: unused import: `Color`
+  --> gui\src\block\mod.rs:17:11
+   |
+17 |     self, Color, Element,
+   |           ^^^^^
+
+warning: unused import: `Route`
+  --> gui\src\block\mod.rs:31:34
+   |
+31 | use crate::{handle_modal_action, Route, SCREEN_SIZE};
+   |                                  ^^^^^
+
+warning: unused import: `Save`
+  --> gui\src\block\mod.rs:32:27
+   |
+32 | use crate::action::{self, Save};
+   |                           ^^^^
+
+warning: unused imports: `Axis` and `self`
+ --> gui\src\grid.rs:6:36
+  |
+6 | use iced::advanced::layout::flex::{self, Axis};
+  |                                    ^^^^  ^^^^
+
+warning: unused import: `daemon::unwrap_variant`
+  --> gui\src\grid.rs:12:5
+   |
+12 | use daemon::unwrap_variant;
+   |     ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `Button`, `Column`, `Length`, and `Row`
+ --> gui\src\settings\mod.rs:2:20
+  |
+2 |     self, Element, Length,
+  |                    ^^^^^^
+3 |     widget::{Button, Column, Row, Text},
+  |              ^^^^^^  ^^^^^^  ^^^
+
+warning: unused import: `Padding`
+ --> gui\src\modal.rs:4:48
+  |
+4 | use iced::{Background, Color, Element, Length, Padding, Size};
+  |                                                ^^^^^^^
+
+warning: unused imports: `Font` and `Weight`
+ --> gui\src\modal.rs:6:18
+  |
+6 | use iced::font::{Font, Weight};
+  |                  ^^^^  ^^^^^^
+
+warning: unused import: `text`
+  --> gui\src\modal.rs:15:5
+   |
+15 |     text
+   |     ^^^^
+
+warning: unused import: `Length`
+ --> gui\src\utils.rs:4:40
+  |
+4 | use iced::{Background, Color, Element, Length, Padding, Size};
+  |                                        ^^^^^^
+
+warning: unused import: `Result as IoResult`
+ --> gui\src\main.rs:8:26
+  |
+8 | use std::io::{ErrorKind, Result as IoResult};
+  |                          ^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `Mutex` and `mpsc as sync_mpsc`
+ --> gui\src\main.rs:9:17
+  |
+9 | use std::sync::{Mutex, mpsc as sync_mpsc};
+  |                 ^^^^^  ^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `button`, `center`, `column`, `container`, `row`, and `text`
+  --> gui\src\main.rs:15:13
+   |
+15 |     Button, button, 
+   |             ^^^^^^
+16 |     Column, column,
+   |             ^^^^^^
+17 |     Container, container, center,
+   |                ^^^^^^^^^  ^^^^^^
+18 |     Row, row,
+   |          ^^^
+19 |     Text, text
+   |           ^^^^
+
+error[E0423]: cannot find function `enum_visible_windows` in this scope
+   --> gui\src\block\group_editor\apps_tab\windows.rs:168:5
+    |
+168 |     enum_visible_windows(|hwnd| {
+    |     ^^^^^^^^^^^^^^^^^^^^ not found in this scope
+    |
+    = note: a module named `enum_visible_windows` exists in another namespace
+
+warning: unused import: `Hasher`
+ --> gui\src\block\group_editor.rs:7:23
+  |
+7 | use std::hash::{Hash, Hasher};
+  |                       ^^^^^^
+
+warning: unused variable: `current_selected_tab`
+   --> gui\src\block\group_editor\apps_tab.rs:171:65
+    |
+171 | fn app_list_tab_button(tab_name: &'static str, tab: AppListTab, current_selected_tab: AppListTab) -> Element<'_, Message> {
+    |                                                                 ^^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_current_selected_tab`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `group_id`
+   --> gui\src\block\mod.rs:113:29
+    |
+113 |                         let group_id = group.id();
+    |                             ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_group_id`
+
+warning: unused variable: `targets`
+   --> gui\src\block\mod.rs:114:29
+    |
+114 |                         let targets = group.into_config().targets;
+    |                             ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_targets`
+
+warning: variable does not need to be mutable
+   --> gui\src\grid.rs:137:13
+    |
+137 |         let mut grid_width = IcedLength::Shrink;
+    |             ----^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> gui\src\grid.rs:138:13
+    |
+138 |         let mut grid_height = IcedLength::Shrink;
+    |             ----^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unused variable: `message`
+  --> gui\src\settings\mod.rs:20:30
+   |
+20 |     pub fn update(&mut self, message: SettingsMessage) {}
+   |                              ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_message`
+
+warning: unused variable: `show_modal`
+  --> gui\src\settings\mod.rs:22:24
+   |
+22 |     pub fn view(&self, show_modal: bool) -> Element<'_, SettingsMessage> {
+   |                        ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_show_modal`
+
+warning: unused variable: `settings`
+  --> gui\src\settings\mod.rs:31:26
+   |
+31 |     pub fn from_settings(settings: &SettingsState) -> Self {
+   |                          ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_settings`
+
+warning: unused variable: `err`
+  --> gui\src\main.rs:91:21
+   |
+91 |             let Err(err) = run_daemon(&daemon_exe_path) else {
+   |                     ^^^ help: if this is intentional, prefix it with an underscore: `_err`
+
+Some errors have detailed explanations: E0423, E0432, E0433.
+For more information about an error, try `rustc --explain E0423`.
+warning: `gui` (bin "gui") generated 66 warnings
+error: could not compile `gui` (bin "gui") due to 7 previous errors; 66 warnings emitted

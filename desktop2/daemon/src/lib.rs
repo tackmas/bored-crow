@@ -1,6 +1,8 @@
 
 
 pub mod block_config;
+pub mod browser;
+pub mod enum_visible_windows;
 pub mod group;
 pub mod ipc;
 pub mod killer;
@@ -10,7 +12,6 @@ pub mod saved;
 pub mod shared;
 
 use std::cmp::{Ordering as CmpOrdering};
-
 
 pub const APP_NAME: &str = "Curious Crow";
 

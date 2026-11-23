@@ -8,13 +8,15 @@ use tokio_tungstenite::{WebSocketStream};
 use tokio_tungstenite::tungstenite::{Bytes, Error as TungsteniteError};
 use tokio_tungstenite::tungstenite::protocol::{Message as Payload};
 
+use crate::browser::{BrowserExe};
+
 pub(super) struct ExtensionConn {
     pub ws_stream: WebSocketStream<TcpStream>,
-    pub browser_exe: PathBuf
+    pub browser_exe: BrowserExe
 }
 
 impl ExtensionConn {
-    pub(super) fn from(ws_stream: WebSocketStream<TcpStream>, browser_exe: PathBuf) -> Self {
+    pub(super) fn from(ws_stream: WebSocketStream<TcpStream>, browser_exe: BrowserExe) -> Self {
         Self {
             ws_stream,
             browser_exe

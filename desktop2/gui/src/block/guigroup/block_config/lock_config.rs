@@ -17,7 +17,7 @@ use iced::widget::{
     text
 };
 
-use daemon::{LockConfig as CoreLockConfig, MoreLockConfig, Timer};
+use daemon::block_config::{LockConfig as CoreLockConfig, MoreLockConfig, Timer};
 
 use serde::{Deserialize, Serialize};
 

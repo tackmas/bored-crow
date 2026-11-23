@@ -1,5 +1,5 @@
 
-use std::io::{ErrorKind, Result as IoResult};
+use std::io::{self, ErrorKind, Result as IoResult};
 use std::pin::{Pin, pin};
 
 use futures::Stream;
@@ -10,18 +10,18 @@ use interprocess::local_socket::tokio::{Stream as Conn};
 use serde::de::{DeserializeOwned};
 use serde::{Deserialize, Serialize};
 
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, Lines as TokioLines, BufReader as TokioBufReader};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, Lines, BufReader as TokioBufReader};
 
 use crate::APP_NAME;
 
-pub(super) struct IPCConn(TokioBufReader<Conn>);
+pub(super) struct IPCConn(Lines<TokioBufReader<Conn>>);
 
 impl IPCConn {
     pub(super) fn from_conn(conn: Conn) -> Self {
-        Self(TokioBufReader::new(conn))
+        Self(TokioBufReader::new(conn).lines())
     }
 
-    pub(super) async fn connect(send_type: SendType) -> IoResult<Self> {
+    pub(super) async fn connect(send_type: ClientRole) -> IoResult<Self> {
         let name = APP_NAME.to_ns_name::<GenericNamespaced>()?;
 
         let conn = ConnectOptions::new()
@@ -41,34 +41,44 @@ impl IPCConn {
 
         let conn = self.0.get_mut();
         conn.write_all(json.as_bytes()).await?;
-        conn.flush().await
+        conn.flush().await?;
+
+        Ok(())
     }
 
     pub(super) async fn recv<T: DeserializeOwned>(&mut self) -> IoResult<T> {
-        let mut line = String::new();
-
-        if self.0.read_line(&mut line).await? == 0 {
+        let Some(line) = self.0.next_line().await? else {
             return Err(ErrorKind::UnexpectedEof.into());
-        }
-
+        };
+        
         Ok(serde_json::from_str(&line)?)
     }
-    pub(super) async fn lines(self) -> Lines {
-        Lines(self.0.lines())
+}
+
+ /* 
+pub(super) enum Error {
+    ConnClosed,
+    Io(io::Error),
+    Serde(serde_json::Error)
+}
+
+impl From<io::Error> for Error {
+    fn from(error: io::Error) -> Self {
+        Error::Io(error)
     }
 }
 
-pub(super) struct Lines(TokioLines<TokioBufReader<Conn>>);
-
-impl Lines {
-    pub(super) async fn next_line(&mut self) -> IoResult<Option<String>> {
-        self.0.next_line().await
+impl From<serde_json::Error> for Error {
+    fn from(error: serde_json::Error) -> Self {
+        Error::Serde(error)
     }
 }
+
+*/
+
 
 #[derive(Deserialize, Serialize)]
-pub(super) enum SendType {
-    Subscribe,
-    Request,
+pub(super) enum ClientRole {
+    Requester,
+    Subscriber,
 }
-

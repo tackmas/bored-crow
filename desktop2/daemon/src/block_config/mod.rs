@@ -16,7 +16,7 @@ use tokio::task::{self, JoinHandle};
 
 use crate::killer::{Killer, Targets};
 pub use self::timer::Timer;
-pub use self::time_range::{CustomWeek, TimeRange, TimeRangesOnWeek, UniformWeekdays, WeekSchedule};
+pub use self::time_range::{CustomWeek, FixedOffset, TimeRange, TimeRangesOnWeek, UniformWeekdays, WeekdaySet, WeekSchedule};
 
 pub static PROHIBIT_UNINSTALL_COUNT: AtomicUsize = AtomicUsize::new(0);
 

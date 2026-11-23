@@ -1,7 +1,7 @@
 use std::fmt;
 use std::ops::{Index, IndexMut};
 
-use chrono::{Local, NaiveTime, Timelike, Weekday, WeekdaySet};
+use chrono::{Local, NaiveTime, Timelike, Weekday, WeekdaySet as ChronoWeekdaySet};
 
 use iced::{Background, Color, Element, Length, Padding};
 use iced::advanced::Widget;
@@ -20,12 +20,46 @@ use iced::widget::{
     tooltip,
 };
 
-use daemon::{
-    BlockRuleKind, CustomWeek, LockConfig, TimeRange, 
-    TimeRangesOnWeek, UniformWeekdays, WeekSchedule
+use daemon::block_config::{
+    BlockRuleKind, CustomWeek, FixedOffset, LockConfig, TimeRange,
+    TimeRangesOnWeek, UniformWeekdays, WeekdaySet, WeekSchedule,
 };
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+mod weekday_set_serde {
+    use chrono::{Weekday, WeekdaySet};
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    pub fn serialize<S>(set: &WeekdaySet, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        let mut set_u8 = 0u8;
+
+        for weekday in set.iter(Weekday::Mon) {
+            set_u8 |= 1u8 << weekday as u8;
+        }
+
+        set_u8.serialize(serializer)
+    }
+
+    pub fn deserialize<'de, D>(deserializer: D) -> Result<WeekdaySet, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        let set_u8 = u8::deserialize(deserializer)?;
+        let mut set = WeekdaySet::ALL;
+
+        for weekday in set.iter(Weekday::Mon) {
+            if set_u8 & (1u8 << weekday as u8) == 0 {
+                set.remove(weekday);
+            }
+        }
+
+        Ok(set)
+    }
+}
 
 use crate::make_uninteractable;
 use crate::grid::Grid;
@@ -134,16 +168,16 @@ impl GUITimeRange {
             Mode::Uniform => {
                 let weekdays = &mut self.uniform.enabled_weekdays;
 
-                let is_single_day = weekdays.single_day().is_some();
+                let is_single_day = weekdays.0.single_day().is_some();
 
                 if !flag && is_single_day {
                     return Err("At least one weekday must be selected for any meaningful effect");
                 }
 
                 if flag {
-                    weekdays.insert(weekday);
+                    weekdays.0.insert(weekday);
                 } else {
-                    weekdays.remove(weekday);
+                    weekdays.0.remove(weekday);
                 } 
 
                 Ok(())
@@ -235,7 +269,7 @@ wheras Uniform Mode has the same time range on all days",
 
     fn uniform_mode(&self) -> Element<'_, Message> {
         let weekday_elements = weekdays(|weekday| {
-            let is_toggled = self.uniform.enabled_weekdays.contains(weekday);
+            let is_toggled = self.uniform.enabled_weekdays.0.contains(weekday);
             weekday_checkbox(weekday, is_toggled)
                 .into()
         });
@@ -279,7 +313,7 @@ wheras Uniform Mode has the same time range on all days",
             
         grid.align_row(0, Vertical::Center);
 
-        for (i, weekday) in WeekdaySet::ALL.iter(Weekday::Mon).enumerate() {
+        for (i, weekday) in ChronoWeekdaySet::ALL.iter(Weekday::Mon).enumerate() {
             let is_toggled = self.custom.is_weekday_enabled(weekday);
 
             let weekday_checkbox = weekday_checkbox(weekday, is_toggled)
@@ -359,7 +393,7 @@ fn weekdays<T>(
     f: impl Fn(Weekday) -> T
 ) -> impl Iterator<Item = T> 
 {
-    WeekdaySet::ALL.iter(Weekday::Mon).map(f)
+    ChronoWeekdaySet::ALL.iter(Weekday::Mon).map(f)
 }
 
 fn weekday_checkbox<'a>(weekday: Weekday, is_toggled: bool) -> Row<'a, Message> {
@@ -532,7 +566,7 @@ impl From<&GUITimeRange> for WeekSchedule<CustomWeek> {
     fn from(gui_time_range: &GUITimeRange) -> Self {
         let gui_custom_week = gui_time_range.custom.clone();
         let custom_week = CustomWeek::from(gui_custom_week);
-        let local_minus_utc = *Local::now().offset();
+        let local_minus_utc = FixedOffset(*Local::now().offset());
 
         Self {
             inner: custom_week,
@@ -547,7 +581,7 @@ impl From<&GUITimeRange> for WeekSchedule<UniformWeekdays> {
     fn from(gui_time_range: &GUITimeRange) -> Self {
         let gui_uniform_week = gui_time_range.uniform.clone();
         let uniform_weekdays = UniformWeekdays::from(gui_uniform_week);
-        let local_minus_utc = *Local::now().offset();
+        let local_minus_utc = FixedOffset(*Local::now().offset());
 
         Self {
             inner: uniform_weekdays,
@@ -559,20 +593,19 @@ impl From<&GUITimeRange> for WeekSchedule<UniformWeekdays> {
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 struct GUICustomWeek {
     time_ranges_on_week: TimeRangesOnWeek,
-    #[serde(with = "daemon::weekday_set_serde")]
     enabled_weekdays: WeekdaySet,
 }
 
 impl GUICustomWeek {
     fn toggle_weekday(&mut self, weekday: Weekday, flag: bool) {
         if flag {
-            self.enabled_weekdays.insert(weekday);
+            self.enabled_weekdays.0.insert(weekday);
         } else {
-            self.enabled_weekdays.remove(weekday);
+            self.enabled_weekdays.0.remove(weekday);
         }
     }
     fn time_range_on_weekday_mut(&mut self, weekday: Weekday) -> Option<&mut TimeRange> {
-        self.enabled_weekdays
+        self.enabled_weekdays.0
             .contains(weekday)
             .then_some(&mut self.time_ranges_on_week[weekday])
     }
@@ -580,7 +613,7 @@ impl GUICustomWeek {
 
 impl GUICustomWeek {
     fn is_weekday_enabled(&self, weekday: Weekday) -> bool {
-        self.enabled_weekdays.contains(weekday)
+        self.enabled_weekdays.0.contains(weekday)
     }
     fn time_range_on_weekday(&self, weekday: Weekday) -> &TimeRange {
         &self.time_ranges_on_week[weekday]
@@ -598,7 +631,6 @@ impl From<GUICustomWeek> for CustomWeek {
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 struct GUIUniformWeek {
     time_range: TimeRange,
-    #[serde(with = "daemon::weekday_set_serde")]
     enabled_weekdays: WeekdaySet,
 }
 

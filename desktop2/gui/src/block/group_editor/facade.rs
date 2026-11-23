@@ -1,5 +1,3 @@
-mod apps_tab;
-mod websites_tab;
 
 // STD
 use std::cmp::Ordering;
@@ -11,15 +9,16 @@ use std::sync::Arc;
 // Dependencies
 use bytes::Bytes;
 
-use daemon::{Targetable};
+use daemon::enum_visible_windows::{Exe};
+use daemon::killer::{Targets};
 
 use iced::advanced::text::{Fragment, IntoFragment};
 use iced::{
-    self, Background, Color, Element, Length, Task,
+    self, Background, Color, Element, Length, Padding, Size, Task,
     alignment::Vertical,
         widget::{
-        Button, Checkbox, Column, Row, Scrollable, Space, Text, text, TextInput, center_x, column,
-        container, row, space,
+        Button, button, Checkbox, Column, Row, Scrollable, Space, Text, text, center_x, column,
+        container, row, space, TextInput, text_input
     },
 };
 use iced::widget::image::{Handle, Image};
@@ -28,13 +27,12 @@ use tokio::time::{Duration, sleep};
 
 // Local
 
-use crate::{Action as BaseAction};
-use crate::utils::{LENGTH_UNIT};
+use crate::{Action as BaseAction, make_uninteractable};
+use crate::utils::{LENGTH_UNIT, TaskTuple};
 
-use self::apps_tab::{AppsTab, self as a_t};
-use self::websites_tab::{WebsitesTab, self as w_t};
-
-use super::guigroup::GUIGroup;
+use super::tabs;
+use self::tabs::apps_tab::{self, AppsTab};
+use self::tabs::websites_tab::{self, WebsitesTab};
 
 
 pub enum CustomAction {
@@ -56,8 +54,8 @@ enum UIError {
 pub enum Message {
     Close,
     Save,
-    AppsTab(a_t::Message),
-    WebsitesTab(w_t::Message),
+    AppsTab(apps_tab::Message),
+    WebsitesTab(websites_tab::Message),
     TabSelected(Tab),
     GroupNameInput(String),
     DisplayError(UIError),
@@ -81,39 +79,43 @@ pub struct GroupEditor {
 }
 
 impl GroupEditor {
-    pub fn new() -> Self {
-        Self {
+    pub fn new() -> (Self, Task<Message>) {
+        let (apps_tab, task) = AppsTab::new().map_task(Message::AppsTab);
+
+        let this = Self {
             group_name: String::new(),
             selected_tab: Tab::default(),
-            apps_tab: AppsTab::new(),
+            apps_tab,
             websites_tab: WebsitesTab::new(),
             error: None
-        }
+        };
+
+        (this, task)
     }
-    pub fn with(group_name: String, targetable: Targetable) -> Self {
-        let exes: Vec<_> = targetable.exes
-            .into_iter()
-            .map(Arc::from)
-            .collect();
+    pub fn with(group_name: String, targets: Targets) -> (Self, Task<Message>) {
+        let (apps_tab, task) = AppsTab::new_with_selected_exes(&targets.exes).map_task(Message::AppsTab);
+        let websites_tab = WebsitesTab::with_selected_websites(targets.websites);
 
-        let apps_tab = AppsTab::new_with_selected_exes(&exes);
-        let websites_tab = WebsitesTab::with_selected_websites(targetable.websites);
-
-        Self {
+        let this = Self {
             group_name,
             selected_tab: Tab::default(),
             apps_tab,
             websites_tab,
             error: None
-        }
+        };
+
+        (this, task)
+    }
+    pub fn cache() {
+        AppsTab::cache();
     }
 
-    pub fn into_parts(self) -> (String, Vec<Arc<Path>>, Vec<String>) {
+    pub fn into_parts(self) -> (String, Vec<Arc<Path>>, Vec<Arc<str>>) {
         let group_name = self.group_name;
-        let exe_paths = self.apps_tab.into_exe_paths();
+        let exes = self.apps_tab.into_exes();
         let websites = self.websites_tab.into_websites();
 
-        (group_name, exe_paths, websites)
+        (group_name, exes, websites)
     }
     // all_other_names are all group names except self
     #[must_use]
@@ -176,14 +178,13 @@ impl GroupEditor {
         }
     }
 
-    pub fn view(&self) -> Element<'_, Message> {
+    pub fn view(&self, is_group_blocked: bool) -> Element<'_, Message> {
         let group_name = self.group_name();
         let tab_selection = self.tab_selection();
-        let apps_tab_content = self.apps_tab_content();
 
         let tab_content = match self.selected_tab {
-            Tab::Apps => self.apps_tab_content(),
-            Tab::Websites => self.websites_tab_content()
+            Tab::Apps => self.apps_tab_content(is_group_blocked),
+            Tab::Websites => self.websites_tab_content(is_group_blocked)
         };
 
         let centered_x = {
@@ -237,11 +238,11 @@ impl GroupEditor {
         row![apps_tab_button, websites_tab_button].into()
     }
 
-    fn apps_tab_content(&self) -> Element<'_, Message> {
-        self.apps_tab.view().map(Message::AppsTab)
+    fn apps_tab_content(&self, is_group_blocked: bool) -> Element<'_, Message> {
+        self.apps_tab.view(is_group_blocked).map(Message::AppsTab)
     }
-    fn websites_tab_content(&self) -> Element<'_, Message> {
-        self.websites_tab.view().map(Message::WebsitesTab)
+    fn websites_tab_content(&self, is_group_blocked: bool) -> Element<'_, Message> {
+        self.websites_tab.view(is_group_blocked).map(Message::WebsitesTab)
     }
 
     /*
@@ -359,33 +360,98 @@ fn tab_button<'a>(
         .into()
 }
 
-#[derive(Debug)]
-struct Website {
-    name: String
+
+fn selected_removable_target_row<'a, M: Clone + 'a>(
+    icon: Option<Image>,
+    target_name: &'a str,
+    on_press: impl Fn() -> M + 'a, 
+    is_group_blocked: bool
+) -> Element<'a, M>
+{
+    let button = row_button("Remove", on_press, is_group_blocked);
+
+    row![
+        icon, 
+        row_text(target_name), 
+        Space::new().width(Length::Fill), 
+        button
+    ]
+    .align_y(Vertical::Center)
+    .spacing(*LENGTH_UNIT / 2.0)
+    .padding(*LENGTH_UNIT / 2.0)
+    .into()    
 }
 
-fn ordering_by_alphabetical(a: &str, b: &str) -> Ordering {
-    let (mut a_bytes, mut b_bytes) = (a.bytes(), b.bytes());
-    loop {
-        match (a_bytes.next(), b_bytes.next()) {
-            (Some(a_byte), Some(b_byte)) => {
-                let case_insensitive_ordering = a_byte.to_ascii_lowercase()
-                    .cmp(&b_byte.to_ascii_lowercase());
+fn row_text<M>(s: &str) -> Element<'_, M> {
+    text(s)
+        .size(*LENGTH_UNIT * 1.5)
+        .align_y(Vertical::Center)
+        .height(*LENGTH_UNIT * 2.0)
+        .into()
+}
 
-                if case_insensitive_ordering != Ordering::Equal {
-                    return case_insensitive_ordering;
-                } 
+fn row_button<'a, M: Clone + 'a>(
+    button_text: &'a str, 
+    on_press: impl Fn() -> M + 'a, 
+    is_group_blocked: bool
+) -> Element<'a, M> 
+{
+    let button_text = row_text(button_text);
 
-                let case_sensitive_ordering = b_byte.cmp(&a_byte);
+    let button = button(button_text)
+        .on_press_with(on_press)
+        .padding(Padding::ZERO.horizontal(*LENGTH_UNIT / 2.0))
+        .into();
 
-                if case_sensitive_ordering != Ordering::Equal {
-                    return case_sensitive_ordering;
-                }
-            },
-            (Some(_), None) => return Ordering::Greater,
-            (None, Some(_)) => return Ordering::Less,
-            (None, None) => return Ordering::Equal
-        } 
+    if is_group_blocked {
+        make_uninteractable!(button; Element<_>)
+    } else {
+        button
     }
 }
+
+struct AddableTextInputRow<'a, M> {
+    text_input: TextInput<'a, M>,
+    add_button: Button<'a, M>, 
+}
+
+impl<'a, M> AddableTextInputRow<'a, M> 
+where 
+    M: Clone
+{
+    fn new_with(placeholder: &str, inputted_text: &str) -> Self {
+        let text_input = TextInput::new(placeholder, inputted_text);
+        let add_button = Button::new("Add"); 
+
+        Self {
+            text_input,
+            add_button,
+        }
+    }
+    fn set_on_input(self, on_input: impl Fn(String) -> M + 'a) -> Self {
+        let text_input = self.text_input.on_input(on_input);
+
+        Self {
+            text_input,
+            ..self
+        }
+    }
+    fn set_on_add(self, on_add: impl Fn() -> M + 'a) -> Self {
+        let add_button = self.add_button.on_press_with(on_add);
+
+        Self {
+            add_button,
+            ..self
+        }
+    }
+}
+
+impl<'a, M> From<AddableTextInputRow<'a, M>> for Element<'a, M> 
+where 
+    M: Clone + 'a
+{
+    fn from(this: AddableTextInputRow<'a, M>) -> Self {
+        row![this.text_input, this.add_button].into()
+    }
+} 
 

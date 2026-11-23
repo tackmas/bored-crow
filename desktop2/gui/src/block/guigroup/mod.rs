@@ -5,6 +5,9 @@ use std::path::{PathBuf};
 use std::sync::Arc;
 
 // Dependencies
+
+use futures::stream;
+
 use iced::{
     self, Color, Element,
     Length::*,
@@ -19,16 +22,18 @@ use serde::{Deserialize, Serialize};
 
 use tokio::sync::{mpsc, oneshot};
 
-use daemon::{
-    BlockRuleKind, Group as DaemonGroup, GroupConfig, GroupId, Request, RequestError, Response,
-    Targetable, unwrap_variant
-};
+use daemon::{unwrap_variant};
+use daemon::block_config::{BlockRuleKind};
+use daemon::group::{Group, GroupId};
+use daemon::ipc::{GroupInfo, Request, RequestError, Response, Subscriber};
+use daemon::killer::{Targets};
+
 
 use tracing::{warn};
 
 use crate::{Route};
 use crate::action::{self, Save};
-use crate::utils::{button_with_text, SCREEN_SIZE};
+use crate::utils::{button_with_text, SCREEN_SIZE, TaskTuple};
 
 use self::block_config::{BlockConfig, SavedBlockConfig};
 
@@ -52,16 +57,17 @@ pub enum Message {
     GroupEditor(g_e::Message),
     BlockConfig(b_c::Message),
     OpenBlockConfig,
-    PendingBlockSaved,
     Blocked,
     UnblockClicked,
-    UnblockRes(Result<DaemonGroup, RequestError>)
+    UnblockRes(Result<Group, RequestError>),
 }
 
 pub struct GUIGroup {
+    id: GroupId,
     modal: Option<Modal>,
     name: String,
-    group: Group,
+    targets: Targets,
+    is_blocked: bool,
     block_config: BlockConfig,
 }
 
@@ -70,132 +76,117 @@ pub enum Modal {
     BlockConfig,
 }
 
-#[derive(Clone, Debug, Deserialize, Serialize)]
-enum Group {
-    None,
-    PendingBlock(DaemonGroup),
-    Blocked(DaemonGroup),
-    Unblocked(Targetable)
-}
 
 impl GUIGroup {
     pub fn from_new_guigroup(new_guigroup: GroupEditor) -> Self {
-        let (group_name, selected_exe_paths, selected_websites) = new_guigroup.into_parts();
+        let id = GroupId::new_unique_id();
 
-        let exes = selected_exe_paths
-            .into_iter()
-            .map(|exe| PathBuf::from(exe.as_ref()))
-            .collect();
+        let (group_name, selected_exes, selected_websites) = new_guigroup.into_parts();
 
-        let group = Group::Unblocked(Targetable { 
-            exes, 
+        let targets = Targets { 
+            exes: selected_exes, 
             websites: selected_websites 
-        });
+        };
 
         Self {
+            id,
             name: group_name,
             modal: None,
-            group,
+            targets,
+            is_blocked: false,
             block_config: b_c::BlockConfig::new()
         }
     }
 
-    pub async fn from_saved(saved: SavedGUIGroup) -> Self {
+    pub async fn from_saved(saved: SavedGUIGroup, request_job_tx: mpsc::Sender<RequestJob>) -> Self {
+
+        let Response::QueryGroupInfo(group_info) = 
+            send_request_job(request_job_tx, Request::QueryGroupInfo(saved.id)).await
+        else {
+            panic!("wrong response");
+        };
+
+        let is_blocked = match group_info {
+            GroupInfo::NotBlocked => false,
+            GroupInfo::Blocked { is_locked } => true 
+        };
+
+        let block_config = BlockConfig::from_saved(saved.block_config);
+
         Self {
+            id: saved.id,
             modal: None,
             name: saved.name,
-            group: saved.group,
-            block_config: BlockConfig::from_saved(saved.block_config)
+            targets: saved.targets,
+            is_blocked,
+            block_config
         }
     }
     pub fn to_saved(&self) -> SavedGUIGroup {
         SavedGUIGroup {
+            id: self.id,
             name: self.name.clone(),
-            group: self.group.clone(),
+            targets: self.targets.clone(),
             block_config: self.block_config.to_saved()
         }
     }
 }
 
+
 impl GUIGroup {
     // all_guigroups are two slices that contains every GUIGroup, except self
     // This is to avoid having a mutable and immutable reference to self.
     #[must_use]
-    pub fn update(
+    pub fn update<'a>(
         &mut self, 
         msg: Message, 
-        all_guigroups: [&[GUIGroup]; 2], 
+        others: impl IntoIterator<Item = &'a GUIGroup>, 
         request_job_tx: &mpsc::Sender<RequestJob>
     ) -> Action 
     {
         match msg {
             Message::Delete => {
-                if let Group::Blocked(_) = self.group {
+                if self.is_blocked {
                     return Action::none();
                 }
 
                 Action::none_with_custom(CustomAction::Delete)
             }
             Message::EditGUIGroup => {
-                let Group::Unblocked(targetable) = &self.group else {
-                    return Action::none()
-                };
+                let (group_editor, task) = GroupEditor::with(self.name.clone(), self.targets.clone())
+                    .map_task(Message::GroupEditor);
 
-                let group_editor = GroupEditor::with(self.name.clone(), targetable.clone());
                 self.modal = Some(Modal::EditGUIGroup(group_editor));
 
-                Action::none().open_modal()                
+                Action::none()
+                    .open_modal()
+                    .add_task(task)                
             }
             Message::GroupEditor(msg) => {
                 let Some(Modal::EditGUIGroup(edit_guigroup)) = &mut self.modal else {
                     unreachable!()
                 };
 
-                let all_names = all_guigroups
+                let other_names = others
                     .into_iter()
-                    .flatten()
                     .map(|g| &g.name);
 
-                let action = edit_guigroup.update(msg, all_names);
+                let action = edit_guigroup.update(msg, other_names);
 
-                self.handle_g_e_action(action)               
+                self.handle_group_editor_action(action)               
             }
             Message::BlockConfig(msg) => {
                 let action = self.block_config.update(msg);
 
-                self.handle_b_c_action(action)
+                self.handle_block_config_action(request_job_tx, action)
             }
             Message::OpenBlockConfig => {
                 self.modal = Some(Modal::BlockConfig);
 
                 Action::none().open_modal()
             }
-            Message::PendingBlockSaved => {
-                let Group::PendingBlock(daemon_group) = self.group.clone() else {
-                    unreachable!()
-                };
-
-                let block_task = send_request_job_task(
-                    request_job_tx.clone(), 
-                    Request::BlockGroup(daemon_group), 
-                    |response| {
-                        match response {
-                            Response::BlockGroup(_group_id) => Message::Blocked,
-                            other => panic!("Wrong response: {other:?}")
-                        }
-                    }
-                );
-
-                Action::none()
-                    .add_task(block_task)
-            }
             Message::Blocked => {
-                let group = mem::replace(&mut self.group, Group::None);
-                self.group = match group {
-                    Group::PendingBlock(daemon_group) => Group::Blocked(daemon_group),
-                    other => unreachable!("{other:?}")
-                };
-
+                self.is_blocked = true;
                 self.modal = None;
 
                 Action::none()
@@ -203,14 +194,11 @@ impl GUIGroup {
                     .save()
             }
             Message::UnblockClicked => {
-                let group_id = match &self.group {
-                    Group::Blocked(daemon_group) => daemon_group.id(),
-                    other => unreachable!("{other:?}")
-                };
+                debug_assert!(self.is_blocked, "This message should not be able to be produced otherwise");
 
                 let unblock_task = send_request_job_task(
                     request_job_tx.clone(), 
-                    Request::UnblockGroup(group_id), 
+                    Request::UnblockGroup(self.id), 
                     |response| {
                         match response {
                             Response::UnblockGroup(res) => Message::UnblockRes(res),
@@ -226,9 +214,8 @@ impl GUIGroup {
                 let action = Action::none();
 
                 match res {
-                    Ok(daemon_group) => {
-                        let targetable = daemon_group.into_config().targetable;
-                        self.group = Group::Unblocked(targetable);
+                    Ok(_) => {
+                        self.is_blocked = false;
 
                         action.save()
                     },
@@ -246,49 +233,63 @@ impl GUIGroup {
             }
         }
     }
-    fn handle_b_c_action(
-        &mut self, action: b_c::Action
+    pub(super) fn on_group_block_finished(&mut self) -> Action {
+        self.is_blocked = false;
+
+        Action::none()
+            .save()
+            
+    }
+    fn handle_block_config_action(
+        &mut self, 
+        request_job_tx: &mpsc::Sender<RequestJob>,
+        action: block_config::Action
     ) -> Action 
     {
         let mut action = action.map_task(Message::BlockConfig);
 
         match action.custom_opt.take() {
             None => action.with_custom(None),
-            Some(b_c::CA::Close) => {
+            Some(block_config::CA::Close) => {
                 self.modal = None;
 
                 action.with_custom(None).close_modal()
             }
-            Some(b_c::CA::Block(block_rule_kind)) => {
+            Some(block_config::CA::Block(block_rule_kind)) => {
                 // We don't set `self.modal` to `None` yet,
                 // but when we get `Message::Blocked(..)` so the modal
                 // only closes when the block request is complete
 
-                let targetable = {
-                    let targetable_variant = mem::replace(&mut self.group, Group::None);
+                let task = {
+                    let group = Group {
+                        id: self.id,
+                        targets: self.targets.clone(),
+                        block_rule_kind
+                    };
 
-                    unwrap_variant!(targetable_variant, Group::Unblocked => a)
+                    let msg_from_response_f = |response| match response {
+                        Response::BlockGroup(Ok(())) => Message::Blocked,
+                        Response::BlockGroup(Err(RequestError::GroupIdInUse(_))) => panic!(
+                            "Block Config can only be opened when the group is unblocked"
+                        ),
+                        _ => panic!("Other responses does not exist")
+                    };
+
+                    send_request_job_task(
+                        request_job_tx.clone(), 
+                        Request::BlockGroup(group),
+                        msg_from_response_f
+                    )
                 };
-
-                let group_config = GroupConfig {
-                    targetable,
-                    block_rule_kind
-                };
-
-                let daemon_group = DaemonGroup::from(group_config);
-
-                self.group = Group::PendingBlock(daemon_group);
-                let task_after_saving = Task::done(Message::PendingBlockSaved);
-
+                    
                 action
                     .with_custom(None)
-                    .save()
-                    .add_task_after_saving(task_after_saving)
+                    .add_task(task)
             }
         }
     }
 
-    fn handle_g_e_action(&mut self, mut action: g_e::Action) -> Action {
+    fn handle_group_editor_action(&mut self, mut action: g_e::Action) -> Action {
         match action.custom_opt.take() {
             None => action.with_custom(None),
             Some(g_e::CA::Close) => {
@@ -299,25 +300,22 @@ impl GUIGroup {
             Some(g_e::CA::Save) => {
                 let modal = self.modal
                     .take()
-                    .expect("self.modal must be Some(Modal::EditSelf(ManageGroup)) \
-                    if this function is called since the action is from ManageGroup::update(&mut self)");
+                    .expect(
+                        "self.modal must be Some(Modal::EditSelf(ManageGroup)) \
+                        if this function is called since the action is from ManageGroup::update(&mut self)"
+                    );
 
-                let group_editor = unwrap_variant!(modal, Modal::EditGUIGroup => yo);
+                let group_editor = unwrap_variant!(modal, Modal::EditGUIGroup(a) => a);
 
                 let (group_name, selected_exes, selected_websites) = group_editor.into_parts();
 
-                let selected_exes: Vec<_> = selected_exes
-                    .into_iter()
-                    .map(|exe| PathBuf::from(exe.as_ref()))
-                    .collect();
-
-                let targetable = Targetable {
+                let targets = Targets {
                     exes: selected_exes,
                     websites: selected_websites
                 };
 
                 self.name = group_name;
-                self.group = Group::Unblocked(targetable);
+                self.targets = targets;
 
                 action.with_custom(None).close_modal().save()
             }
@@ -332,14 +330,26 @@ fn send_request_job_task(
     msg_from_response_f: impl FnOnce(Response) -> Message + Send + 'static
 ) -> Task<Message> {
     Task::future(async move {
-        let (reply_tx, reply_rx) = oneshot::channel();
-
-        request_job_tx.send((request, reply_tx)).await.unwrap();
-
-        let response = reply_rx.await.unwrap();
+        let response = send_request_job(request_job_tx, request).await;
 
         msg_from_response_f(response)
     })
+}
+
+async fn send_request_job(request_job_tx: mpsc::Sender<RequestJob>, request: Request) -> Response {
+    let (reply_tx, reply_rx) = oneshot::channel();
+    println!("a");
+
+    request_job_tx.send((request, reply_tx)).await.unwrap();
+
+    println!("b");
+
+    let a = reply_rx.await.unwrap();
+
+    println!("c");
+
+    a
+
 }
 
 // View
@@ -358,7 +368,7 @@ impl GUIGroup {
 
         match modal {
             Modal::EditGUIGroup(edit_guigroup) => edit_guigroup
-                .view()
+                .view(self.is_blocked)
                 .map(Message::GroupEditor),
             Modal::BlockConfig => self.block_config.view().map(Message::BlockConfig)
         }
@@ -418,11 +428,10 @@ impl GUIGroup {
     }
 
     fn block_guigroup_button(&self) -> Element<'_, Message> {
-        let (text_str, message) = match self.group {
-            Group::Blocked(_) => ("Unblock", Message::UnblockClicked),
-            // The button won't be displayed when `self.group` is `Group::None`
-            // since it is only set to that when the block config modal is on
-            _ => ("Block", Message::OpenBlockConfig)
+        let (text_str, message) = if self.is_blocked {
+            ("Unblock", Message::UnblockClicked)
+        } else {
+            ("Block", Message::OpenBlockConfig)
         };
         
         let text = Text::new(text_str).align_x(Right).size(20);
@@ -438,14 +447,21 @@ impl GUIGroup {
     pub fn name(&self) -> &String {
         &self.name
     }
+    pub fn id(&self) -> GroupId {
+        self.id
+    } 
+    pub fn is_blocked(&self) -> bool {
+        self.is_blocked
+    }
 
 }
 
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct SavedGUIGroup {
+    id: GroupId,
     name: String,
-    group: Group,
+    targets: Targets,
     block_config: SavedBlockConfig
 }
 

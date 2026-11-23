@@ -2,3 +2,5 @@
 resolver = "3"
 members = ["daemon", "derive", "gui", "utils"]
 
+[profile.release]
+debug = true
