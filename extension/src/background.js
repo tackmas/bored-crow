@@ -2,6 +2,8 @@ import Bowser from "bowser";
 
 const blocked_sites = [];
 const blockedHTMLURL = chrome.runtime.getURL("pages/blocked/blocked.html");
+const browser_name = Bowser.getParser(navigator.userAgent).getBrowserName();
+console.log(browser_name);
 
 async function checkTab(tabId) {
     if (!tabId) return;
@@ -44,13 +46,15 @@ function sendURL(sendResponse, tabUrl) {
     sendResponse(tabUrl);
 }
 
+let web_socket;
+
 function connect_to_web_socket() {
     const url = "ws://127.0.0.1:47821";
-    const web_socket = new WebSocket(url);
+    web_socket = new WebSocket(url);
     web_socket.binaryType = "arraybuffer";
 
     web_socket.onclose = (event) => {
-        setTimeout(connect_to_web_socket, 1000);
+        setTimeout(connect_to_web_socket, 2000);
     }
 
     web_socket.onerror = (event) => {
@@ -58,8 +62,7 @@ function connect_to_web_socket() {
     }
 
     web_socket.onopen = (event) => {
-        const browser = Bowser.getParser(navigator.userAgent).getBrowserName();
-        web_socket.send(browser);
+        web_socket.send(browser_name);
     }
 
     web_socket.onmessage = (event) => {
@@ -84,7 +87,10 @@ function connect_to_web_socket() {
 
 connect_to_web_socket()
 
-
+chrome.alarms.create("reconnect", { periodInMinutes: 0.5 });
+chrome.alarms.onAlarm.addListener(() => {
+  if (!ws || ws.readyState === WebSocket.CLOSED) connect();
+});
 
 // Events
 
