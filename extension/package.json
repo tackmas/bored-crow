@@ -4,6 +4,7 @@
   "description": "",
   "main": "background.js",
   "scripts": {
+    "build": "esbuild src/background.js --bundle --outfile=dist/background.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
@@ -11,9 +12,12 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "bowser": "^2.14.1"
+    "bowser": "^2.15.1"
   },
   "devDependencies": {
     "esbuild": "^0.28.2"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
   }
 }
