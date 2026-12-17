@@ -36,30 +36,25 @@ const START_MENU_INTERNET_KEY_PATHS: [(&RegKey, &str, &str); 3] = {
 const START_MENU_INTERNET_KEY: &str = r"Software\Clients\StartMenuInternet";
 const START_MENU_INTERNET_32_KEY: &str = r"Software\Wow6432Node\Clients\StartMenuInternet";
 
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub struct InstalledBrowserExes {
-    brave: B<Option<PathBuf>>,
-    chrome: B<Option<PathBuf>>,
-    edge: B<Option<PathBuf>>,
-    firefox: B<Option<PathBuf>>,
-    opera_gx: B<Option<PathBuf>> 
+    brave: anyhow_ext::Result<Option<Exe>>,
+    chrome: anyhow_ext::Result<Option<Exe>>,
+    edge: anyhow_ext::Result<Option<Exe>>,
+    firefox: anyhow_ext::Result<Option<Exe>>,
+    opera_gx: anyhow_ext::Result<Option<Exe>> 
 }
 
 impl InstalledBrowserExes {
-    fn none() -> Self {
-        Self {
-            brave: B::none(),
-            chrome: B::none(),
-            edge: B::none(),
-            firefox: B::none(),
-            opera_gx: B::none()
-        }
-    }
     pub fn get() -> Self {
-        let start_menu_internet_keys = B::start_menu_internet_keys().unwrap();
-        let find = |browser_name: &str| start_menu_internet_keys
-            .as_ref()
-            .map(|start_menu_internet_key| find_browser_exe(&start_menu_internet_key, browser_name));
+        let start_menu_internet_keys = StartMenuInternetKey::all().unwrap();
+        let find = |browser_name: &str| -> Result<Option<_>, _> {
+            let b = start_menu_internet_keys
+                .as_ref()
+                .try_map(|start_menu_internet_key| start_menu_internet_key.get_browser_exe(browser_name))?;
+
+            Ok(Exe::from_b(b))
+        };
 
         Self {
             brave: find("Brave"),
@@ -82,52 +77,26 @@ impl<'a> IntoIterator for &'a mut InstalledBrowserExes {
     }
 }
 
-fn find_browser_exe(start_menu_internet_key: &RegKey, browser_name: &str) -> Option<PathBuf> {
-
-    let key_names: Vec<_> = start_menu_internet_key
-        .enum_keys()
-        .filter_map(|key_name| {
-            let key_name = key_name.unwrap();
-
-            key_name
-                .contains(browser_name)
-                .then(|| {
-                    let browser_key = match start_menu_internet_key.open_subkey(&key_name) {
-                        Ok(b) => b,
-                        err @ Err(_) => return Some(err)
-                    };
-
-                    
-                })
-
-        })
-        .collect();
-
-    let browser_key = start_menu_internet_key
-        .open_subkey(&key_name)
-        .ok()?;
-
-    get_browser_exe_from_key(browser_key, browser_name)
-}
-
-
 #[derive(Debug, Clone)]
 pub enum Exe {
-    None,
-    System(PathBuf),
-    System32(PathBuf),
-    User(PathBuf),
-    User32(PathBuf),
+    One(PathBuf),
     Multiple(B<Option<PathBuf>>)
 }
 
-impl From<B<Option<PathBuf>>> for Exe {
-    fn from(b: B<Option<PathBuf>>) -> Self {
-        let mut b = (&b)
-            .into_iter()
-            .flatten();
 
+impl Exe {
+    fn from_b(b: B<Option<PathBuf>>) -> Option<Self> {
+        let b_refs = b.as_array();
+        let mut b_iter = b_refs.iter().copied().flatten();
+        let first = b_iter.next()?;
 
+        if b_iter.all(|exe| exe == first) {
+            let browser_exe = b.into_iter().flatten().next().map(Self::One);
+            debug_assert!(browser_exe.is_some(), "`b_iter.next()` above returns early if None");
+            browser_exe
+        } else {
+            Some(Self::Multiple(b))
+        }
     }
 }
 
@@ -140,6 +109,16 @@ pub struct B<T> {
 }
 
 impl<T> B<T> {
+    fn as_array(&self) -> [&T; 3] {
+        let Self { user, system, system32 } = self;
+    
+        [user, system, system32]
+    }
+    fn into_array(self) -> [T; 3] {
+        let Self { user, system, system32 } = self;
+    
+        [user, system, system32]
+    }
     fn as_ref(&self) -> B<&T> {
         let Self { user, system, system32 } = self;
         B { user, system, system32 }        
@@ -148,6 +127,14 @@ impl<T> B<T> {
         let Self { user, system, system32 } = self;
         let [user, system, system32] = [user, system, system32].map(f);
         B { user, system, system32 }
+    }
+
+    fn try_map<U, E>(self, mut f: impl FnMut(T) -> Result<U, E>) -> Result<B<U>, E> {
+        Ok(B {
+            user: f(self.user)?,
+            system: f(self.system)?,
+            system32: f(self.system32)?,
+        })
     }
 }
 

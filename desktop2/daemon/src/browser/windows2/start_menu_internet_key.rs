@@ -1,4 +1,5 @@
 
+
 use std::io::{self};
 use std::ffi::{OsString};
 use std::path::{PathBuf};
@@ -30,27 +31,24 @@ impl StartMenuInternetKey {
         })       
     }
 
-    pub fn get_all_unique_exes(&self, browser_name: &str) -> Vec<anyhow_ext::Result<PathBuf>> {
-        self.0
-            .enum_keys()
-            .filter_map(|key_name| {
-                let key_name = match key_name.with_ctx(|| "enumerating StartMenuInternet subkeys") {
-                    Ok(key_name) => key_name,
-                    Err(err) => return Some(Err(err))
-                };
+    pub fn get_browser_exe(&self, browser_name: &str) -> anyhow_ext::Result<Option<PathBuf>> {
+        let mut browser_exe = None;
 
-                key_name
-                    .contains(browser_name)
-                    .then(|| {
-                        let browser_key = self.0
-                            .open_subkey(&key_name)
-                            .with_ctx(|| format!("opening {key_name} of StartMenuInternet"))?;
+        for key_name in self.0.enum_keys() {
+            let key_name = key_name.with_ctx(|| "enumerating StartMenuInternet subkeys")?;
 
-                        get_browser_exe_from_key(&browser_key, browser_name)
-                    })
+            if key_name.contains(browser_name) {
+                let browser_key = self.0
+                    .open_subkey(&key_name)
+                    .with_ctx(|| format!("opening {key_name} of StartMenuInternet"))?;
 
-            })
-            .collect()
+                browser_exe = Some(get_browser_exe_from_key(&browser_key, browser_name)?);
+
+                break;                
+            } 
+        }
+
+        Ok(browser_exe)
     }
 }
 
