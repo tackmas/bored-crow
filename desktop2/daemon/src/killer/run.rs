@@ -11,15 +11,19 @@ use std::sync::{Arc};
 
 use futures::{SinkExt, StreamExt};
 
+use native_messaging::{ClientConn};
+
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::{mpsc, oneshot};
 use tokio::task;
-use tokio::time::{interval as async_interval, sleep as tokio_sleep, Duration};
+use tokio::time::{interval as async_interval, timeout, sleep as tokio_sleep, Duration};
 
 use tokio_tungstenite::tungstenite::protocol::{Message as Payload};
 
 use tracing::{debug, error, info, info_span, Instrument, instrument, Span, trace, warn};
 use tracing_subscriber::EnvFilter;
+
+use utils::{unwrap_res_or_log_return};
 
 use crate::browser::{BrowserExe};
 use crate::enum_visible_windows::{self, Exe, WindowHandle};
@@ -36,6 +40,8 @@ pub(super) struct State {
     killed_browser_exe_tx: mpsc::Sender<BrowserExe>,
     killed_browser_exe_rx: mpsc::Receiver<BrowserExe>
 }
+
+
 
 #[instrument(skip_all)]
 pub(super) async fn run_killer(mut kill_reciever: KillReciever) -> Infallible {
@@ -186,6 +192,25 @@ async fn ext_con_demise_by_idx(ext_cons: &mut [ExtensionConn]) -> usize {
     idx
 }
 
+async fn handle_extension_conn(
+    conn: io::Result<UnidentifiedConn>,
+    conn_tx: mpsc::Sender<ServerConn>
+) {
+    let conn = unwrap_res_or_log_return!(conn, |err| debug!(?err, "Error recieving extension conn"));
+
+    task::spawn(async {
+        let (conn, browser_names) = unwrap_res_or_log_return!(
+            conn.handshake().await,
+            |err| debug!(?err, "Error doing handshake with extension conn")
+        );
+
+        let all_browsers = BrowserExe::all_on_system();
+
+
+    });
+}
+
+
 async fn handle_recieved_msg(
     msg: Message, 
     exes_to_kill: &mut HashMap<Arc<Path>, u16>, 
@@ -281,7 +306,7 @@ async fn handle_connection(
                 }
             };
 
-            let browser_exe = BrowserExe::find_name_on_system(&browser).unwrap();
+            let browser_exe = BrowserExe::find_exe_on_system(&browser).unwrap();
 
             let extension_connection = ExtensionConn::from(ws_stream, browser_exe);
             
@@ -356,7 +381,16 @@ fn spawn_open_browser_kill_timer(
     });
 }
 
+async fn connect_to_browser_timeout_or_kill(
+    open_browser_exe: BrowserExe,
+    killed_browser_exe_tx: mpsc::Sender<BrowserExe>
+) {
+    timeout(Duration::from_secs(15), future)
+}
 
+fn connect_to_open_browser(open_browser_exe: BrowserExe) {
+    let (conn, browser_names) = ClientConn::connect()
+}
 
 
 // If the value as a result of untargetting is zero, this function returns the targeted key wrapped in Some

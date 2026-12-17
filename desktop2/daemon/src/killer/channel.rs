@@ -10,6 +10,7 @@ use super::{run, Targets};
 
 static KILLER: OnceLock<Killer> = OnceLock::new();
 
+#[derive(Debug)]
 pub struct Killer {
     sender: mpsc::Sender<Message> 
 }
@@ -28,7 +29,7 @@ impl Killer {
 
         let _res = KILLER.set(Killer { sender });
     }
-    async fn get() -> &'static Self {
+    pub async fn get() -> &'static Self {
         match KILLER.get() {
             Some(killer) => killer,
             None => {
@@ -38,7 +39,18 @@ impl Killer {
             }
         }
     }
-    async fn send(msg: Message) {
+    pub async fn init2() -> KillReciever {
+        if KILLER.get().is_some() {
+            panic!("KILLER is already initalized")
+        }
+
+        let (sender, reciever) = mpsc::channel(10);
+
+        KILLER.set(Killer { sender }).unwrap();     
+
+        KillReciever(reciever)   
+    } 
+    pub async fn send(msg: Message) {
         let killer = Killer::get().await;
 
         killer.sender.send(msg)
@@ -61,15 +73,15 @@ impl Killer {
 }
 
 #[derive(Debug, IntoStaticStr)]
-pub(super) enum Message {
+pub enum Message {
     Target { targetable: Targets, browsers_without_extension: bool },
     Untarget { targetable: Targets, browsers_without_extension: bool },
 }
 
-pub(super) struct KillReciever(mpsc::Receiver<Message>);
+pub struct KillReciever(mpsc::Receiver<Message>);
 
 impl KillReciever {
-    pub(super) async fn recv(&mut self) -> Message {
+    pub async fn recv(&mut self) -> Message {
         self.0
             .recv()
             .await

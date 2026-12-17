@@ -1,0 +1,7 @@
+{
+    "name": "curious_crow_native_messaging",
+    "description": "Native messaging in order to communicate to the extension from the desktop app",
+    "path": "C:\\Users\\GTSA - Infinity\\Developer\\Projects\\Bored Crow\\desktop2\\target\\debug\\native_messaging.exe",
+    "type": "stdio",
+    "allowed_origins": ["chrome-extension://gnhmmfakflcjmfcadfginnabeahncmgg/"]
+}

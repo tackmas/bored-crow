@@ -1,7 +1,8 @@
 
 
-mod channel;
+pub mod channel;
 mod extension_conn;
+mod extension_native_app_ipc;
 mod run;
 
 use std::fmt::Debug;
@@ -36,8 +37,23 @@ macro_rules! unwrap_or_log_and_return {
         }
     };
 }
+
+
 pub(crate) use unwrap_or_log_and_return;
 
+macro_rules! unwrap_res_or_log_return {
+    ($res:expr, $log:expr) => {
+        match $res {
+            Ok(v) => v,
+            Err(err) => {
+                $log(err);
+                return;
+            }
+        }       
+    };
+}
+
+pub(crate) use unwrap_res_or_log_return;
 
 
 #[derive(Clone, Debug, Deserialize, Serialize)]

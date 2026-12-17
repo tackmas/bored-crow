@@ -2,11 +2,16 @@
 use std::iter;
 use std::sync::{Arc};
 
+use daemon::browser::{BrowserExe};
+
 use iced::{Element, Length, Padding};
 use iced::alignment::{Vertical};
 use iced::widget::{button, column, Image, row, scrollable, Space, text, text_input};
 
+use native_messaging::{Server, ServerConn, ServerMessage};
+
 use crate::action;
+use crate::svg::{Svg, SvgBytes};
 use crate::utils::{LENGTH_UNIT, vertical_scrollable};
 
 use super::common;
@@ -20,7 +25,8 @@ pub enum CustomAction {
 pub enum Message {
     AddInputtedWebsite(String),
     ModifyInputtedWebsiteText(String),
-    RemoveSelectedWebsite{ idx: usize }
+    RemoveSelectedWebsite{ idx: usize },
+    ToggleSupportedBrowsersInfo
 }
 
 pub type CA = CustomAction;
@@ -73,9 +79,25 @@ impl WebsitesTab {
 
                 Action::none()
             }
+            Message::ToggleSupportedBrowsersInfo => {
+                todo!()
+            }
         }
     }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 impl WebsitesTab {
     pub fn view(&self, is_group_blocked: bool) -> Element<'_, Message> {
@@ -85,6 +107,25 @@ impl WebsitesTab {
         column![website_selection, rswvs]
             .into()
     }   
+}
+
+fn supported_browsers_info(is_expanded: bool) -> Element<'static, Message> {
+    let chevron: Svg = if is_expanded {
+        SvgBytes::CHEVRON_UP.into()
+    } else {
+        SvgBytes::CHEVRON_DOWN.into()
+    };
+
+    let expandable_text = button(row!["ⓘ Supported browsers", chevron])
+        .on_press_with(|| Message::ToggleSupportedBrowsersInfo);
+
+    let expanded_column = {
+        const SUPPORTED_BROWSERS: [&str; 5] = ["Brave", "Chrome", "Edge", "Firefox", "Opera GX"];
+
+
+    };
+
+    expandable_text.into()
 }
 
 fn website_selection(inputted_website_text: &str) -> Element<'_, Message> {

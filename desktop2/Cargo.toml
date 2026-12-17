@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["daemon", "derive", "gui", "utils"]
+members = ["daemon", "derive", "gui", "na", "native_messaging", "utils"]
 
 [profile.release]
 debug = true

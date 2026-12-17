@@ -2,7 +2,7 @@ cfg_select! {
     windows => {
         mod windows;
 
-        pub use windows::{BrowserExe};
+        pub use windows::{BrowserExe, InstalledBrowserExes, B};
     }
 }
 

@@ -1,0 +1,15 @@
+[package]
+name = "na"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+daemon = { path = "../daemon" } 
+interprocess = { version = "2.4.11", features = ["tokio"] }
+native_messaging = { version = "0.3.0" }
+serde = { version = "1.0.228" }
+serde_json = "1.0.149"
+
+[features]
+client = []
+server = []

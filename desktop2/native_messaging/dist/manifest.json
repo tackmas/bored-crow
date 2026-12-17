@@ -1,0 +1,9 @@
+{
+  "name": "com.example.native",
+  "description": "Native messaging host",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://YOUR_EXTENSION_ID/"
+  ],
+  "path": "native-host.exe"
+}

@@ -1,4 +1,5 @@
 
+#![feature(type_alias_impl_trait)]
 
 pub mod block_config;
 pub mod browser;

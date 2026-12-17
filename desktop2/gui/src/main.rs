@@ -3,6 +3,7 @@ mod block;
 mod grid;
 mod settings;
 mod modal;
+mod svg;
 mod utils;
 
 use std::io::{ErrorKind, Result as IoResult};
