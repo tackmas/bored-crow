@@ -196,7 +196,21 @@ impl<'a, T> IntoIterator for &'a B<T> {
 struct StartMenuInternetKey(RegKey);
 
 impl StartMenuInternetKey {
+    fn all() -> io::Result<B<Self>> {
+        let [a, b, c] = START_MENU_INTERNET_KEY_PATHS
+            .map(|(hive, hive_name, key_path)| {
+                hive
+                    .open_subkey(key_path)
+                    .map(Self)
+                    .inspect_err(|err| error!(?err, "Error opening {key_path} of {hive_name}"))
+            });
 
+        Ok(B {
+            user: c?,
+            system: a?,
+            system32: b?
+        })       
+    }
 }
 
 
@@ -322,6 +336,27 @@ fn open_start_menu_internet_keys() -> io::Result<(RegKey, RegKey, RegKey)> {
     Ok((a?, b?, c?))
 }
 
+#[derive(Debug)]
+struct BrowserKey(RegKey);
+
+impl BrowserKey {
+    fn get_exe(&self, browser_name: &str) -> anyhow_ext::Result<PathBuf> {
+        const EXE_KEY_PATH: &str = r"shell\open\command";
+
+        let exe_key = self.0
+            .open_subkey(EXE_KEY_PATH)
+            .inspect_err(|err| error!(%err, "Error opening {EXE_KEY_PATH} subkey of {browser_name} key"))
+            .with_ctx(|| format!("opening {EXE_KEY_PATH} subkey"))?;
+
+        const EXE_VALUE_NAME: &str = "";
+
+        exe_key
+            .get_value::<OsString, _>(EXE_VALUE_NAME)
+            .map(super::unquote)
+            .inspect_err(|err| error!(%err, "Error getting default value of {EXE_KEY_PATH} key"))
+            .with_ctx(|| format!("getting exe from default value of {EXE_KEY_PATH}"))        
+    }
+}
 
 
 fn enumerate_browser_keys_and_names(mut callback: impl FnMut(RegKey, String)) {
@@ -362,6 +397,7 @@ fn enum_hives(mut callback: impl FnMut(&RegKey, &'static str)) {
     }
 }
 
+#[instrument(skip(browser_key))]
 fn get_browser_exe_from_key(browser_key: RegKey, browser_name: &str) -> anyhow_ext::Result<PathBuf> {
     const EXE_KEY_PATH: &str = r"shell\open\command";
 
@@ -372,13 +408,11 @@ fn get_browser_exe_from_key(browser_key: RegKey, browser_name: &str) -> anyhow_e
 
     const EXE_VALUE_NAME: &str = "";
 
-    match exe_key.get_value::<OsString, _>(EXE_VALUE_NAME) {
-        Ok(exe_path) => Some(super::unquote(exe_path)),
-        Err(err) => {
-            error!(%err, "Error getting default value of {exe_key_path} key");
-            None
-        }
-    }
+    exe_key
+        .get_value::<OsString, _>(EXE_VALUE_NAME)
+        .map(super::unquote)
+        .inspect_err(|err| error!(%err, "Error getting default value of {EXE_KEY_PATH} key"))
+        .with_ctx(|| format!("getting exe from default value of {EXE_KEY_PATH}"))
 }
 
 pub fn get_browser_exe(browser_name: &str) -> IoResult<PathBuf> {
