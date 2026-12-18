@@ -1,5 +1,4 @@
 
-mod browser_key;
 mod start_menu_internet_key;
 
 use std::array::{IntoIter};
@@ -16,7 +15,6 @@ use utils::anyhow_ext::{self, ContextExt};
 
 use winreg::{HKCU, HKLM, RegKey};
 
-use self::browser_key::{BrowserKey};
 use self::start_menu_internet_key::{StartMenuInternetKey};
 
 use super::unquote;
@@ -38,11 +36,11 @@ const START_MENU_INTERNET_32_KEY: &str = r"Software\Wow6432Node\Clients\StartMen
 
 #[derive(Debug)]
 pub struct InstalledBrowserExes {
-    brave: anyhow_ext::Result<Option<Exe>>,
-    chrome: anyhow_ext::Result<Option<Exe>>,
-    edge: anyhow_ext::Result<Option<Exe>>,
-    firefox: anyhow_ext::Result<Option<Exe>>,
-    opera_gx: anyhow_ext::Result<Option<Exe>> 
+    pub brave: anyhow_ext::Result<Option<Exe>>,
+    pub chrome: anyhow_ext::Result<Option<Exe>>,
+    pub edge: anyhow_ext::Result<Option<Exe>>,
+    pub firefox: anyhow_ext::Result<Option<Exe>>,
+    pub opera_gx: anyhow_ext::Result<Option<Exe>> 
 }
 
 impl InstalledBrowserExes {
@@ -64,16 +62,13 @@ impl InstalledBrowserExes {
             opera_gx: find("Opera GX"),
         }         
     }
-}
-
-impl<'a> IntoIterator for &'a mut InstalledBrowserExes {
-    type Item = &'a mut B<Option<PathBuf>>;
-    type IntoIter = IntoIter<Self::Item, 5>;
-
-    fn into_iter(self) -> Self::IntoIter {
-        let InstalledBrowserExes { brave, chrome, edge, firefox, opera_gx } = self;
-
-        [brave, chrome, edge, firefox, opera_gx].into_iter()
+    pub fn into_array(self) -> [anyhow_ext::Result<Option<Exe>>; 5] {
+        let Self { brave, chrome, edge, firefox, opera_gx } = self;
+        [brave, chrome, edge, firefox, opera_gx]
+    }
+    pub fn as_array(&self) -> [&anyhow_ext::Result<Option<Exe>>; 5] {
+        let Self { brave, chrome, edge, firefox, opera_gx } = self;
+        [brave, chrome, edge, firefox, opera_gx]
     }
 }
 
@@ -207,23 +202,7 @@ fn get_browser_exe_from_key(browser_key: RegKey, browser_name: &str) -> anyhow_e
         .with_ctx(|| format!("getting exe from default value of {EXE_KEY_PATH}"))
 }
 
-pub fn get_browser_exe(browser_name: &str) -> IoResult<PathBuf> {
-    let reg_path = format!(r"SOFTWARE\Clients\StartMenuInternet\{browser_name}\shell\open\command");
 
-    let key = HKLM
-        .open_subkey(&reg_path)
-        .inspect_err(|err| error!(%err, "Error opening {reg_path} subkey of HKLM"))?;
-
-    let exe_query = "";
-
-    key
-        .get_value::<OsString, _>(exe_query)
-        .inspect_err(|err| error!(
-            %err, "Error getting the exe value of {}",
-            format!(r"HKLM\SOFTWARE\Clients\StartMenuInternet\{browser_name}\shell\open\command")
-        ))
-        .map(super::unquote)  
-}
 
 
 #[cfg(test)]
