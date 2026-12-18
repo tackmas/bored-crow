@@ -23,7 +23,8 @@ use futures::stream::{FuturesUnordered};
 use native_messaging::{
     BrowserNames,
     Server as ExtensionServer, 
-    ServerConn as ExtensionServerConn, 
+    ServerConn as ExtensionConn, 
+    ServerMessage as ExtensionMessage,
     UnidentifiedConn as ExtensionUnidentifiedConn
 };
 
@@ -69,16 +70,22 @@ pub(super) struct State {
     server: Server,
     extension_server: ExtensionServer,
     installed_browser_exes: InstalledBrowserExes,
-    extension_server_conns: Vec<ExtensionServerConn>,
+    extension_server_conns: Vec<ExtensionConn>,
     pending_extension_conn_handshakes: FuturesUnordered<HandshakeFuture>
 }
 
-struct PendingExtensionConn {
-    browser_exe: BrowserExe,
+struct Browser {
+    exe: PathBuf,
+    extension_conn: ExtensionConn
+}
+
+struct PendingExtensionConn<'a> {
+    browser_exe: &'a Path,
+    
     
 }
 
-type HandshakeFuture = impl Future<Output = io::Result<(ExtensionServerConn, BrowserNames)>>;
+type HandshakeFuture = impl Future<Output = io::Result<(ExtensionConn, BrowserNames)>>;
 
 impl State {
     pub(super) async fn load(uninstall_tx: mpsc::Sender<Shutdown>) -> Self {
@@ -320,6 +327,10 @@ impl State {
 
         self.pending_extension_conn_handshakes.push(handshake(conn));
     }
+
+    async fn scan_and_handle_targeted_processes(&mut self) {
+
+    } 
 }
 
 #[define_opaque(HandshakeFuture)]
@@ -418,49 +429,6 @@ pub fn can_uninstall() -> bool {
 
 
 
-/*
-impl Serde for State {
-    type Saved<'a> = SavedState<'a>;
-    
-    async fn from_saved(saved: Self::Saved<'static>) -> Self {
-        let groups_iter = saved.groups
-            .into_iter()
-            .map(|saved_group| Group::from_saved(saved_group));
-
-        let groups = {
-            let groups_iter = saved.groups
-                .into_iter()
-                .map(|saved_group| Group::from_saved(saved_group));
-
-            future::join_all(groups_iter).await
-        };
-
-        Self {
-            groups,
-        }
-    }
-    async fn to_saved(&self) -> Self::Saved<'_> {
-        let saved_groups = {
-            let saved_groups_iter = self.groups
-                .iter()
-                .map(|group| group.to_saved());
-
-            future::join_all(saved_groups_iter).await
-        };
-
-        Self::Saved {
-            groups: Cow::Owned(saved_groups)
-        }
-    }
-}
-
-
-*/
-
-
-
-
-
 
 
 fn scan_and_handle_targeted_processes(
@@ -554,18 +522,13 @@ async fn handle_recieved_msg(
     msg: Message, 
     exes_to_kill: &mut HashMap<Arc<Path>, u16>, 
     websites_to_kill: &mut HashMap<Arc<str>, u16>,
-    browsers_exe: &mut Vec<BrowserExe>,
-    ext_cons: &mut Vec<ExtensionConn>,
+    extension_conns: &mut Vec<ExtensionConn>,
     target_browsers_without_extension_amount: &mut usize,
     pending_ext_cons_for_browser_exes: &mut Vec<(BrowserExe, oneshot::Sender<()>)>
 ) {
     match msg {
         Message::Target { targetable, browsers_without_extension } => {
             let Targets { exes, websites } = targetable;
-
-            if *target_browsers_without_extension_amount == 0 {
-                *browsers_exe = BrowserExe::all_on_system();
-            }
 
             *target_browsers_without_extension_amount += browsers_without_extension as usize;
 
@@ -607,6 +570,17 @@ async fn handle_recieved_msg(
             }
         }
         
+    }
+}
+
+async fn send_msg_to_all_extensions(
+    extension_conns: &mut Vec<ExtensionConn>, 
+    extension_message: &ExtensionMessage<&[&str]>
+) {
+    for conn in extension_conns {
+        if let Err(err) = conn.send(extension_message).await {
+            todo!();
+        }
     }
 }
 

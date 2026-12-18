@@ -3,7 +3,7 @@ use std::io::{self, ErrorKind, Read, Write};
 
 use interprocess::local_socket::{ConnectOptions, Stream};
 
-use super::{ClientMessage, PASSWORD};
+use super::{PASSWORD, ServerMessage};
 pub struct ClientConn(Stream);
 
 impl ClientConn {
@@ -44,7 +44,7 @@ impl ClientConn {
 
         self.0.read_exact(buf)?;
 
-        let _msg = serde_json::from_slice::<ClientMessage<Vec<&str>>>(buf)?;
+        let _msg = serde_json::from_slice::<ServerMessage<Vec<&str>>>(buf)?;
 
         let mut stdout = io::stdout().lock();
         stdout.write_all(&(buf.len() as u32).to_le_bytes())?;

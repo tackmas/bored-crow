@@ -34,14 +34,28 @@ const START_MENU_INTERNET_KEY_PATHS: [(&RegKey, &str, &str); 3] = {
 const START_MENU_INTERNET_KEY: &str = r"Software\Clients\StartMenuInternet";
 const START_MENU_INTERNET_32_KEY: &str = r"Software\Wow6432Node\Clients\StartMenuInternet";
 
+
 #[derive(Debug)]
-pub struct InstalledBrowserExes {
-    pub brave: anyhow_ext::Result<Option<Exe>>,
-    pub chrome: anyhow_ext::Result<Option<Exe>>,
-    pub edge: anyhow_ext::Result<Option<Exe>>,
-    pub firefox: anyhow_ext::Result<Option<Exe>>,
-    pub opera_gx: anyhow_ext::Result<Option<Exe>> 
+pub struct Browsers<T> {
+    pub brave: T,
+    pub chrome: T,
+    pub edge: T,
+    pub firefox: T,
+    pub opera_gx: T
 }
+
+impl<T> Browsers<T> {
+    pub fn into_array(self) -> [T; 5] {
+        let Self { brave, chrome, edge, firefox, opera_gx } = self;
+        [brave, chrome, edge, firefox, opera_gx]
+    }
+    pub fn as_array(&self) -> [&T; 5] {
+        let Self { brave, chrome, edge, firefox, opera_gx } = self;
+        [brave, chrome, edge, firefox, opera_gx]
+    }
+}
+
+pub type InstalledBrowserExes = Browsers<anyhow_ext::Result<Option<BrowserExe>>>;
 
 impl InstalledBrowserExes {
     pub fn get() -> Self {
@@ -51,7 +65,7 @@ impl InstalledBrowserExes {
                 .as_ref()
                 .try_map(|start_menu_internet_key| start_menu_internet_key.get_browser_exe(browser_name))?;
 
-            Ok(Exe::from_b(b))
+            Ok(BrowserExe::from_b(b))
         };
 
         Self {
@@ -62,24 +76,17 @@ impl InstalledBrowserExes {
             opera_gx: find("Opera GX"),
         }         
     }
-    pub fn into_array(self) -> [anyhow_ext::Result<Option<Exe>>; 5] {
-        let Self { brave, chrome, edge, firefox, opera_gx } = self;
-        [brave, chrome, edge, firefox, opera_gx]
-    }
-    pub fn as_array(&self) -> [&anyhow_ext::Result<Option<Exe>>; 5] {
-        let Self { brave, chrome, edge, firefox, opera_gx } = self;
-        [brave, chrome, edge, firefox, opera_gx]
-    }
 }
 
+
 #[derive(Debug, Clone)]
-pub enum Exe {
+pub enum BrowserExe {
     One(PathBuf),
     Multiple(B<Option<PathBuf>>)
 }
 
 
-impl Exe {
+impl BrowserExe {
     fn from_b(b: B<Option<PathBuf>>) -> Option<Self> {
         let b_refs = b.as_array();
         let mut b_iter = b_refs.iter().copied().flatten();

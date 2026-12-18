@@ -10,7 +10,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::time::{Duration, timeout};
 
 
-use super::{BrowserNames, ClientMessage, PASSWORD};
+use super::{BrowserNames, PASSWORD, ServerMessage};
 
 pub struct Server(Listener);
 
@@ -69,7 +69,7 @@ impl ServerConn {
         Self(BufReader::new(conn))
     }
 
-    pub async fn send(&mut self, msg: &ClientMessage<&[&str]>) -> io::Result<()> {
+    pub async fn send(&mut self, msg: &ServerMessage<&[&str]>) -> io::Result<()> {
         let json = serde_json::to_string(msg)?;
         let json_bytes = json.as_bytes();
         let len = json_bytes.len();

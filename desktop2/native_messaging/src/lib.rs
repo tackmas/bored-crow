@@ -6,7 +6,7 @@ pub use self::client::{ClientConn};
 
 mod messages;
 
-pub use self::messages::{BrowserNames, ClientMessage};
+pub use self::messages::{BrowserNames, ServerMessage};
 
 #[cfg(feature = "server")]
 mod server;
