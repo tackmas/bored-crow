@@ -53,9 +53,18 @@ impl<T> Browsers<T> {
         let Self { brave, chrome, edge, firefox, opera_gx } = self;
         [brave, chrome, edge, firefox, opera_gx]
     }
+    pub fn map<U>(self, mut f: impl FnMut(T) -> U) -> Browsers<U> {
+        Browsers {
+            brave: f(self.brave),
+            chrome : f(self.chrome),
+            edge: f(self.edge),
+            firefox: f(self.firefox),
+            opera_gx: f(self.opera_gx)
+        }
+    }
 }
 
-pub type InstalledBrowserExes = Browsers<anyhow_ext::Result<Option<BrowserExe>>>;
+pub type InstalledBrowserExes = Browsers<Result<Option<PathBuf>, BrowserError>>;
 
 impl InstalledBrowserExes {
     pub fn get() -> Self {
@@ -63,9 +72,11 @@ impl InstalledBrowserExes {
         let find = |browser_name: &str| -> Result<Option<_>, _> {
             let b = start_menu_internet_keys
                 .as_ref()
-                .try_map(|start_menu_internet_key| start_menu_internet_key.get_browser_exe(browser_name))?;
+                .try_map(|start_menu_internet_key| start_menu_internet_key.get_browser_exe(browser_name))?
+                .into_single_exe()
+                .map_err(|multiple_exes| BrowserError::MultipleExesInstalled(multiple_exes))?;
 
-            Ok(BrowserExe::from_b(b))
+            Ok(b)
         };
 
         Self {
@@ -75,6 +86,17 @@ impl InstalledBrowserExes {
             firefox: find("Firefox"),
             opera_gx: find("Opera GX"),
         }         
+    }
+}
+
+pub enum BrowserError {
+    MultipleExesInstalled(Vec<PathBuf>),
+    Other(anyhow_ext::Error)
+}
+
+impl From<anyhow_ext::Error> for BrowserError {
+    fn from(error: anyhow_ext::Error) -> Self {
+        Self::Other(error)
     }
 }
 
@@ -147,6 +169,25 @@ impl<T> B<Option<T>> {
             system: None,
             system32: None
         }
+    }
+}
+
+impl B<Option<PathBuf>> {
+    // Returns an error if there are multiple unique exes. 
+    fn into_single_exe(self) -> Result<Option<PathBuf>, Vec<PathBuf>> {
+        let b_refs = self.as_array();
+        let mut b_iter = b_refs.iter().copied().flatten();
+        let Some(first) = b_iter.next() else {
+            return Ok(None);
+        };
+
+        if b_iter.all(|exe| exe == first) {
+            let browser_exe = self.into_iter().flatten().next();
+            debug_assert!(browser_exe.is_some(), "`b_iter.next()` above returns early if None");
+            Ok(browser_exe)
+        } else {
+            Err(self.into_iter().flatten().collect())
+        }       
     }
 }
 

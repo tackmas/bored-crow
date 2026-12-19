@@ -4,6 +4,9 @@ use std::io::{self, ErrorKind, Read, Write};
 use interprocess::local_socket::{ConnectOptions, Stream};
 
 use super::{PASSWORD, ServerMessage};
+
+
+#[derive(Debug)]
 pub struct ClientConn(Stream);
 
 impl ClientConn {

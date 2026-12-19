@@ -1,6 +1,15 @@
 
 use daemon::service;
 
+use daemon::browser::BrowserError;
+
+type B = BrowserError;
+
+impl B {
+    fn lol()  {
+
+    }
+}
 
 fn main() {
     tracing_subscriber::fmt::fmt()

@@ -14,5 +14,7 @@ pub enum ServerMessage<T> {
     UnblockWebsites(T)
 } 
 
+
+#[derive(Debug, Clone)]
 pub struct BrowserNames(pub Vec<String>);
 

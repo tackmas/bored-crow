@@ -41,11 +41,12 @@ use tracing::{debug, error, info, info_span, Instrument, instrument, Span, trace
 use tracing_subscriber::EnvFilter;
 
 use utils::{unwrap_res_or_log_return};
+use utils::anyhow_ext::{self, ContextExt};
 
 use crate::{APP_NAME, unwrap_variant};
 
 use crate::block_config::{PROHIBIT_UNINSTALL_COUNT};
-use crate::browser::{BrowserExe, InstalledBrowserExes, B};
+use crate::browser::{BrowserError, BrowserExe, Browsers, InstalledBrowserExes, B};
 use crate::enum_visible_windows::{self, Exe, WindowHandle};
 use crate::ipc::{
     GroupInfo, Notification, Notifier, RecievedConn, Request, 
@@ -60,7 +61,7 @@ use self::group_unblockers::{GroupUnblockers};
 
 use super::Shutdown;
 
-pub(super) struct State {
+pub(super) struct State<'a> {
     group_unblockers: GroupUnblockers,
     uninstall_tx: mpsc::Sender<Shutdown>,
     responders: Vec<Responder>,
@@ -69,20 +70,39 @@ pub(super) struct State {
     websites_to_kill: HashMap<Arc<str>, u16>,
     server: Server,
     extension_server: ExtensionServer,
-    installed_browser_exes: InstalledBrowserExes,
+    installed_browsers: InstalledBrowsers,
     extension_server_conns: Vec<ExtensionConn>,
-    pending_extension_conn_handshakes: FuturesUnordered<HandshakeFuture>
+    pending_extension_conn_handshakes: FuturesUnordered<HandshakeFuture>,
+    pending_extension_conns: FuturesUnordered<Box<dyn Future<Output = &'a Browser>>>
 }
 
+type InstalledBrowsers = Browsers<Result<Option<Browser>, BrowserError>>;
+
+
+fn map_installed_browser_exe(installed_browser_exe: Result<Option<PathBuf>, BrowserError>) -> Result<Option<Browser>, BrowserError> {
+    installed_browser_exe.map(|opt| {
+        opt.map(|installed_browser_exe| {
+            Browser {
+                exe: installed_browser_exe,
+                extension_conn: None
+            }
+        })
+    })  
+}
+
+
+
+#[derive(Debug)]
 struct Browser {
     exe: PathBuf,
-    extension_conn: ExtensionConn
+    extension_conn: ExtensionConnStatus
 }
 
-struct PendingExtensionConn<'a> {
-    browser_exe: &'a Path,
-    
-    
+#[derive(Debug)]
+enum ExtensionConnStatus {
+    None,
+    Pending,
+    Here(ExtensionConn)
 }
 
 type HandshakeFuture = impl Future<Output = io::Result<(ExtensionConn, BrowserNames)>>;
@@ -98,7 +118,7 @@ impl State {
             websites_to_kill: HashMap::new(),
             server: Server::new().unwrap(),
             extension_server: ExtensionServer::create().unwrap(),
-            installed_browser_exes: InstalledBrowserExes::get(),
+            installed_browsers: InstalledBrowserExes::get().map(map_installed_browser_exe),
             extension_server_conns: Vec::new(),
             pending_extension_conn_handshakes: FuturesUnordered::new()
         }
@@ -329,7 +349,23 @@ impl State {
     }
 
     async fn scan_and_handle_targeted_processes(&mut self) {
+        kill_windows(|exe| {
+            if let Some(browser) = self.installed_browsers
+                .as_array()
+                .into_iter()
+                .flatten()
+                .flatten()
+                .find(|browser| browser.exe == exe && matches!(browser.extension_conn, ExtensionConnStatus::None)) 
+            {
+                self.pending_extension_conns.push(Box::new(async {
+                    tokio_sleep(Duration::from_secs(15)).await;
+                    browser
+                }));
 
+            }
+
+            targeted_exes.contains_key(exe.as_path())
+        });
     } 
 }
 

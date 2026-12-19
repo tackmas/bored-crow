@@ -79,12 +79,11 @@ impl ArgsProc for Args {
 pub struct AppError;
 
 pub struct Daemon {
-    state: State,
     runtime: Runtime,
     shutdown_rx: mpsc::Receiver<Shutdown>
 }
 
-impl Daemon {
+impl Daemon{
     fn new_with(shutdown_rx: mpsc::Receiver<Shutdown>, uninstall_tx: mpsc::Sender<Shutdown>) -> Self {
         let runtime = Builder::new_current_thread()
             .enable_io()

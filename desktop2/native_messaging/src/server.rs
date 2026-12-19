@@ -12,6 +12,7 @@ use tokio::time::{Duration, timeout};
 
 use super::{BrowserNames, PASSWORD, ServerMessage};
 
+#[derive(Debug)]
 pub struct Server(Listener);
 
 impl Server {
@@ -29,6 +30,7 @@ impl Server {
     }
 }
 
+#[derive(Debug)]
 pub struct UnidentifiedConn(Stream);
 
 impl UnidentifiedConn {
@@ -62,6 +64,7 @@ impl UnidentifiedConn {
 }
 
 
+#[derive(Debug)]
 pub struct ServerConn(BufReader<Stream>);
 
 impl ServerConn {
